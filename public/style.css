@@ -1,0 +1,82 @@
+:root{--bg:#0f1115;--card:#171a21;--line:#262b36;--tx:#e9ecf1;--mut:#9099a8;--acc:#f5b63c;--acc2:#ff7a59;--ok:#3ecf8e;--bad:#ff5d6c;--r:14px}
+:root.light{--bg:#f6f4ef;--card:#fff;--line:#e5e1d8;--tx:#1b1d22;--mut:#6b7280;--acc:#d48a00;--acc2:#e3572f}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 "Hind Siliguri",system-ui,sans-serif}
+a{color:var(--acc)}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px 16px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;color:var(--tx);text-decoration:none;font-size:18px}
+.tabs{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
+.tabs button{white-space:nowrap}
+.tools{display:flex;gap:6px;align-items:center}
+button,.btnlike{font:inherit;color:var(--tx);background:transparent;border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+button:hover{border-color:var(--mut)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.tabs button{border-color:transparent}
+.tabs button.on{background:var(--card);border-color:var(--line);color:var(--acc)}
+.primary{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#1a1204;border:0;font-weight:600}
+.big{padding:11px 20px;font-size:17px}
+.ghost{background:transparent}
+.danger{color:var(--bad)}
+.badge{font-size:12px;padding:3px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}
+.badge.ok{color:var(--ok);border-color:var(--ok)}
+main{max-width:1200px;margin:0 auto;padding:16px}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:16px}
+.narrow{max-width:720px;margin-inline:auto}
+.grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:10px 0}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+@media(max-width:600px){.grid3{grid-template-columns:1fr}}
+h2{font-size:20px;margin:0 0 10px}h3{font-size:16px;margin:16px 0 8px;color:var(--mut);font-weight:600}
+.row{display:flex;align-items:center}.between{justify-content:space-between}.gap{gap:8px}.wrap{flex-wrap:wrap}
+.small{font-size:13px}.muted{color:var(--mut)}.hide{display:none!important}
+textarea,input:not([type=checkbox]):not([type=range]):not([type=file]),select{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0}
+textarea{resize:vertical;min-height:120px}
+label{display:block;font-size:14px;color:var(--mut)}
+label output{color:var(--tx);float:right}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.chk{display:flex;align-items:center;gap:6px;color:var(--tx)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chips button{border-radius:99px;padding:5px 12px;font-size:14px}
+.chips button.on{background:var(--acc);color:#1a1204;border-color:var(--acc)}
+.tagbar{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.tagbar button{font-size:12px;padding:3px 8px;border-radius:8px}
+.voices{max-height:calc(100vh - 100px);overflow:auto;position:sticky;top:70px}
+.vlist{display:grid;gap:6px}
+.vlist.wide{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.v{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.v.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.v .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#1a1204;flex:none}
+.v .nm{flex:1;min-width:0}.v .nm b{display:block}.v .nm small{color:var(--mut)}
+.v button{padding:4px 9px}
+.star{color:var(--mut)}.star.on{color:var(--acc)}
+.progress{position:relative;height:26px;border-radius:99px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin:12px 0}
+.progress div{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .3s}
+.progress span{position:relative;display:block;text-align:center;font-size:13px;line-height:26px;color:var(--tx);mix-blend-mode:difference}
+.out{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.out audio{width:100%}
+.dl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+canvas.wave{width:100%;height:60px;display:block}
+.charlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.ch{border:1px solid var(--line);border-radius:12px;padding:10px}
+.ch .row input{margin:0}
+.line{display:grid;grid-template-columns:140px 1fr 150px auto;gap:6px;align-items:start;padding:6px 0;border-bottom:1px dashed var(--line)}
+.line textarea{min-height:44px;margin:0}
+.line select,.line input{margin:0}
+.line .acts{display:flex;gap:3px;flex-wrap:wrap}
+.line .acts button{padding:4px 7px;font-size:13px}
+.line.err{background:color-mix(in srgb,var(--bad) 8%,transparent)}
+@media(max-width:700px){.line{grid-template-columns:1fr}}
+.hitem{display:grid;grid-template-columns:1fr auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.hitem .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hitem audio{width:100%;height:36px}
+.drop{display:grid;place-items:center;min-height:120px;border:2px dashed var(--line);border-radius:14px;text-align:center;padding:16px;cursor:pointer;color:var(--tx)}
+.drop.over{border-color:var(--acc)}
+.steps li{margin:4px 0}
+footer{text-align:center;padding:24px 16px 40px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:var(--card);border:1px solid var(--line);padding:10px 16px;border-radius:12px;transition:transform .25s;z-index:20;max-width:90vw}
+.toast.show{transform:translateX(-50%) translateY(0)}
+dialog{border:0;background:transparent;padding:0;width:min(640px,94vw);color:var(--tx)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.dictrow{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:center}
+.dictrow input{margin:3px 0}
