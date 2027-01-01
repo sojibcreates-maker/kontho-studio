@@ -27,7 +27,7 @@ const EN = {
   savetest: "Save & test", delkey: "Delete key", keyNote: "The key stays in your browser. It goes straight to Google with each request; our server stores nothing.",
   dict_h: "Pronunciation dictionary", dict_p: "Write what to read instead of a word that comes out wrong. e.g. AI → এআই", addword: "Add word",
   bg_h: "Background music", bg_p: "Add a music file; it's mixed under the voice on export.", bgvol: "Music volume", bgon: "Add music",
-  aipaste: "Arrange script with AI", aidetect: "Detect characters with AI", use: "Read as “Name: line”",
+  aipaste: "Arrange script with AI", g_title: "How to write so AI detects it best", g1a: "One line per speech.", g1b: "Press Enter when a speaker finishes.", g2a: "Say who speaks.", g2b: "“Rafi said”, “Mother said” — or best: “Rafi: …”", g3a: "Introduce characters.", g3b: "Mention age and gender the first time: “70-year-old grandpa”, “little girl Mim”.", g4a: "Mood in brackets.", g4b: "“Rafi (angry): …”, “Mother (whispering): …”", g5a: "Keep narration separate.", g5b: "Text outside dialogue is read by the narrator (কথক).", g6a: "Sounds and pauses.", g6b: "Use <laugh>, <sigh>, <short pause>.", g_best: "Most accurate format:", g_example: "Insert example", g_prompt: "Copy prompt for ChatGPT/Gemini", g_prompt_p: "Copy the prompt into ChatGPT or Gemini with your story topic — it writes the script in exactly this format. Then paste it here.", aidetect: "Detect characters with AI", use: "Read as “Name: line”",
   g_make: "Create", g_voice: "Voices", g_tools: "Tools", g_mine: "Mine", new: "New", t_voices: "Voice hub", t_dict: "Pronunciation", one: "Single voice", voice: "Voice", allvoices: "All voices →", ownstyle: "Own direction", fine: "Fine-tune", reset: "Reset", output: "Output",
   seg_builtin: "Studio voices", seg_mine: "My voices", seg_lib: "Google library", alllang: "All languages", b_script: "Script", b_voices: "Voices", b_more: "More", word: "Word", readas: "Read as", appear: "Look & language", theme: "Dark / Light", scripthint: "Only changed lines are re-made", ph_hsearch: "Search history…", t_convert: "Video → Audio",
   foot: "Voices made with Google Gemini. Don't clone anyone's voice or use it to deceive.", paste_p: "Paste any story, play or script. AI finds the characters, who says each line, and casts matching voices by gender, age and mood.", cancel: "Cancel",
@@ -629,6 +629,12 @@ async function generateScript() {
   finally { prog("#progress2", null); btn.disabled = false; }
 }
 function parseScript(txt) {
+  const cast = new Map();
+  const sm = txt.match(/^\s*(?:স্ক্রিপ্ট|script)\s*[:：]\s*$/im);
+  if (sm) {
+    const head = txt.slice(0, sm.index); txt = txt.slice(sm.index + sm[0].length);
+    for (const r of head.split(/\n+/)) { const m = r.match(/^\s*([^—–\-:：]{1,30})\s*[—–\-]\s*(.+)$/); if (m) cast.set(m[1].trim(), m[2].trim()); }
+  }
   const rows = txt.split(/\n+/).map((r) => r.trim()).filter(Boolean); const chars = [], lines = [];
   const pool = [...VOICES]; let fi = 0, mi = 0;
   const femaleIds = VOICES.filter((v) => v.g === "female").map((v) => v.id), maleIds = VOICES.filter((v) => v.g === "male").map((v) => v.id);
@@ -638,8 +644,15 @@ function parseScript(txt) {
     const name = m[1].trim(); let c = chars.find((x) => x.name === name);
     if (!c) {
       const known = pool.find((v) => v.bn === name || v.en.toLowerCase() === name.toLowerCase());
-      const voice = known ? known.id : (chars.length % 2 ? femaleIds[fi++ % femaleIds.length] : maleIds[mi++ % maleIds.length]);
-      c = { id: uid(), name, voice, mood: chars.length === 0 ? "story" : "natural" }; chars.push(c);
+      const desc = cast.get(name) || "";
+      const isF = /মেয়ে|নারী|মা\b|মা$|দাদি|নানি|বোন|খালা|ফুপু|মহিলা|স্ত্রী|girl|woman|female/i.test(desc + " " + name);
+      const isM = /ছেলে|পুরুষ|বাবা|দাদু|নানা|ভাই|চাচা|মামা|লোক|স্বামী|boy|man|male|কথক/i.test(desc + " " + name);
+      const yrs = ((desc.match(/([০-৯0-9]+)\s*বছর/) || [])[1] || "").replace(/[০-৯]/g, (d) => "০১২৩৪৫৬৭৮৯".indexOf(d));
+      const n = yrs ? +yrs : NaN;
+      const age = n < 15 || (!n && /শিশু|ছোট্ট|child|kid/i.test(desc)) ? "child" : n >= 55 || (!n && /বুড়|বৃদ্ধ|দাদু|দাদি|নানা|নানি|old/i.test(desc + name)) ? "old" : n < 26 ? "young" : "adult";
+      const voice = known ? known.id : cast.size ? castVoices([...chars.map((x) => ({ name: x.name, gender: voiceById(x.voice).g })), { name, gender: isF && !isM ? "female" : "male", age }]).pop()
+        : (chars.length % 2 ? femaleIds[fi++ % femaleIds.length] : maleIds[mi++ % maleIds.length]);
+      c = { id: uid(), name, voice, mood: /কথক/.test(name) || chars.length === 0 ? "story" : age === "child" ? "kids" : "natural", role: desc.slice(0, 40), age: cast.size ? age : "" }; chars.push(c);
     }
     lines.push({ id: uid(), c: c.id, text: m[3].trim(), style: (m[2] || "").trim() });
   }
@@ -701,6 +714,27 @@ async function aiAnalyze(text) {
     if (e.message !== "NO_KEY") { toast("⚠ " + e.message + T(" — সাধারণ পার্স চেষ্টা করছি", " — trying simple parse"), 6000); const s = parseScript(text); if (s) { script = s; saveScript(); renderScript(); } }
   } finally { clearInterval(iv); prog("#progress2", null); }
 }
+
+const AI_PROMPT = `তুমি একজন অডিও নাটকের স্ক্রিপ্ট লেখক। নিচের বিষয়ে একটি বাংলা অডিও স্ক্রিপ্ট লেখো, ঠিক এই ফরম্যাটে (অন্য কোনো লেখা বা ব্যাখ্যা দিও না):
+
+চরিত্র তালিকা:
+কথক — (বর্ণনাকারীর ধরন)
+<নাম> — <বয়স> বছরের <ছেলে/মেয়ে/পুরুষ/নারী>, <স্বভাব>
+(প্রতিটি চরিত্রের জন্য এক লাইন)
+
+স্ক্রিপ্ট:
+কথক: <বর্ণনা>
+<নাম> (<মেজাজ, যেমন: রেগে / হেসে / ফিসফিস করে>): <সংলাপ>
+
+নিয়ম:
+- প্রতিটি সংলাপ নতুন লাইনে, শুরুতে চরিত্রের নাম ও কোলন।
+- মেজাজ লাগলে নামের পরে বন্ধনীতে লেখো; না লাগলে বন্ধনী দিও না।
+- বর্ণনা শুধু "কথক" বলবে।
+- হাসি, দীর্ঘশ্বাস, বিরতির জায়গায় <laugh>, <sigh>, <short pause> ব্যবহার করো।
+- উদ্ধৃতি চিহ্ন (“ ”) দিও না।
+
+বিষয়: [এখানে আপনার গল্পের বিষয় লিখুন]
+দৈর্ঘ্য: প্রায় [২] মিনিট`;
 
 /* ---------------- voice design ---------------- */
 const IDEAS = [["👴 দাদু", "৭০ বছরের স্নেহময় গ্রামের দাদু, একটু ভাঙা ভারী কণ্ঠ, ধীরে ধীরে গল্প বলেন।"], ["📻 রেডিও জকি", "২৫ বছরের চটপটে তরুণী রেডিও জকি, হাসিখুশি, দ্রুত ও প্রাণবন্ত।"],
@@ -873,6 +907,8 @@ function init() {
   $("#addChar").onclick = () => { const used = new Set(script.chars.map((c) => c.voice)); const v = VOICES.find((x) => !used.has(x.id)) || VOICES[0]; script.chars.push({ id: uid(), name: T("চরিত্র ", "Character ") + (script.chars.length + 1), voice: v.id, mood: "natural" }); saveScript(); renderScript(); };
   $("#genScript").onclick = generateScript;
   $("#pasteScript").onclick = () => $("#pasteDlg").showModal();
+  $("#useExample").onclick = () => { $("#pasteTxt").value = $("#bestFmt").textContent; };
+  $("#copyPrompt").onclick = async () => { try { await navigator.clipboard.writeText(AI_PROMPT); toast(T("প্রম্পট কপি হয়েছে ✓ ChatGPT বা Gemini-তে পেস্ট করুন", "Prompt copied ✓ Paste it into ChatGPT or Gemini")); } catch { $("#pasteTxt").value = AI_PROMPT; toast(T("কপি করা গেল না — বক্সে বসিয়ে দিলাম, সেখান থেকে কপি করুন", "Couldn't copy — placed it in the box")); } };
   $("#pasteDlg").addEventListener("close", () => { const rv = $("#pasteDlg").returnValue; if (rv === "ai") { const t = $("#pasteTxt").value.trim(); if (t) aiAnalyze(t); return; } if (rv !== "ok") return; const s = parseScript($("#pasteTxt").value); if (!s) return toast(T("“নাম: সংলাপ” ফরম্যাটে লিখুন", "Use “Name: line” format")); script = s; saveScript(); renderScript(); toast(T(`${bnNum(s.chars.length)} চরিত্র, ${bnNum(s.lines.length)} লাইন পাওয়া গেছে`, `${s.chars.length} characters, ${s.lines.length} lines found`)); });
   $("#exportScript").onclick = () => download(new Blob([JSON.stringify(script, null, 2)], { type: "application/json" }), "kontho-script.json");
   $("#importScript").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const t = await f.text(); try { const s = JSON.parse(t); if (s.chars && s.lines) { script = s; } else throw 0; } catch { const s = parseScript(t); if (!s) return toast("✗"); script = s; } saveScript(); renderScript(); e.target.value = ""; };

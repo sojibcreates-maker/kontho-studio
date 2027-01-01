@@ -162,7 +162,7 @@
       </div>
       <div id="progress2" class="progress hide"><div></div><span></span></div>
       <div id="out2" class="card out hide"></div>
-      <div class="genbar"><button id="genScript" class="btn-primary"><svg><use href="#i-play"/></svg><span data-i="genscene">পুরো দৃশ্য বানান</span></button><span class="muted small" data-i="scripthint">শুধু বদলানো লাইনগুলো আবার বানানো হয়</span></div>
+      <div class="genbar"><button id="genScript" class="btn-primary"><svg><use href="#i-play"/></svg><span data-i="genscene">পুরো দৃশ্য বানান</span></button><span class="muted small only-d" data-i="scripthint">শুধু বদলানো লাইনগুলো আবার বানানো হয়</span></div>
     </section>
 
     <!-- ================= VOICE HUB ================= -->
@@ -316,8 +316,36 @@
   <form method="dialog" class="card pad">
     <h3>🤖 <span data-i="aipaste">AI দিয়ে স্ক্রিপ্ট সাজান</span></h3>
     <p class="muted small" data-i="paste_p">যেকোনো গল্প, নাটক বা স্ক্রিপ্ট পেস্ট করুন। AI চরিত্রগুলো চিনবে, কে কোন লাইন বলছে ধরবে, আর লিঙ্গ-বয়স-মেজাজ মিলিয়ে নিজে থেকেই ভয়েস আর্টিস্ট বসিয়ে দেবে।</p>
-    <textarea id="pasteTxt" rows="11" placeholder="সন্ধ্যা নামতেই মা ডাকলেন, “রাফি, পড়তে বস!”&#10;রাফি মুখ গোমড়া করে বলল, “আর পাঁচ মিনিট মা, খেলাটা শেষ হোক।”&#10;পাশের ঘর থেকে দাদু হেসে বললেন, “ছেলেটাকে একটু খেলতে দাও বউমা।”"></textarea>
-    <div class="row"><button value="ai" class="btn-primary sm" data-i="aidetect">AI দিয়ে চরিত্র চিনুন</button><button value="ok" class="btn-ghost" data-i="use">“নাম: সংলাপ” হিসেবে পড়ুন</button><button value="cancel" class="btn-ghost" data-i="cancel">বাতিল</button></div>
+    <textarea id="pasteTxt" rows="8" placeholder="সন্ধ্যা নামতেই মা ডাকলেন, “রাফি, পড়তে বস!”&#10;রাফি মুখ গোমড়া করে বলল, “আর পাঁচ মিনিট মা, খেলাটা শেষ হোক।”&#10;পাশের ঘর থেকে দাদু হেসে বললেন, “ছেলেটাকে একটু খেলতে দাও বউমা।”"></textarea>
+    <details class="guide" id="guide">
+      <summary>💡 <span data-i="g_title">কীভাবে লিখলে AI সবচেয়ে ভালো ধরবে</span></summary>
+      <ol class="tips">
+        <li><b data-i="g1a">প্রতিটি সংলাপ নতুন লাইনে।</b> <span data-i="g1b">একজনের কথা শেষ হলে Enter দিন।</span></li>
+        <li><b data-i="g2a">কে বলছে স্পষ্ট লিখুন।</b> <span data-i="g2b">“রাফি বলল”, “মা বললেন” — অথবা সেরা: “রাফি: …”</span></li>
+        <li><b data-i="g3a">চরিত্রের পরিচয় দিন।</b> <span data-i="g3b">প্রথমবার এলে বয়স ও লিঙ্গ বোঝা যায় এমন শব্দ: “৭০ বছরের দাদু”, “ছোট্ট মেয়ে মিম”।</span></li>
+        <li><b data-i="g4a">মেজাজ বন্ধনীতে।</b> <span data-i="g4b">“রাফি (রেগে): …”, “মা (ফিসফিস করে): …”</span></li>
+        <li><b data-i="g5a">বর্ণনা আলাদা রাখুন।</b> <span data-i="g5b">সংলাপের বাইরের লেখা “কথক” পড়বে; চাইলে “কথক: …” লিখে দিন।</span></li>
+        <li><b data-i="g6a">শব্দ ও বিরতি।</b> <span data-i="g6b">হাসি, দীর্ঘশ্বাস, বিরতির জন্য &lt;laugh&gt;, &lt;sigh&gt;, &lt;short pause&gt; লিখুন।</span></li>
+      </ol>
+      <div class="best"><div class="muted small" data-i="g_best">সবচেয়ে নির্ভুল ফরম্যাট:</div>
+<pre id="bestFmt">চরিত্র তালিকা:
+কথক — শান্ত বর্ণনাকারী
+রাফি — ১০ বছরের দুষ্টু ছেলে
+মা — ৩৫ বছরের স্নেহময়ী মা
+দাদু — ৭০ বছরের রসিক দাদু
+
+স্ক্রিপ্ট:
+কথক: সন্ধ্যা নামতেই মা ডাকলেন।
+মা (একটু কড়া সুরে): রাফি, পড়তে বস!
+রাফি (অভিমানে): আর পাঁচ মিনিট মা, খেলাটা শেষ হোক।
+দাদু (হেসে): ছেলেটাকে একটু খেলতে দাও বউমা। &lt;laugh&gt;</pre></div>
+      <div class="row">
+        <button type="button" class="btn-ghost" id="useExample">✍️ <span data-i="g_example">উদাহরণ বসান</span></button>
+        <button type="button" class="btn-ghost" id="copyPrompt">📋 <span data-i="g_prompt">ChatGPT/Gemini-এর জন্য প্রম্পট কপি</span></button>
+      </div>
+      <p class="muted small" data-i="g_prompt_p">প্রম্পট কপি করে ChatGPT বা Gemini-তে আপনার গল্পের বিষয় লিখে দিন — ঠিক এই ফরম্যাটে স্ক্রিপ্ট লিখে দেবে, তারপর এখানে পেস্ট করুন।</p>
+    </details>
+    <div class="dlg-acts"><button value="ai" class="btn-primary sm" data-i="aidetect">AI দিয়ে চরিত্র চিনুন</button><button value="ok" class="btn-ghost" data-i="use">“নাম: সংলাপ” হিসেবে পড়ুন</button><button value="cancel" class="btn-ghost" data-i="cancel">বাতিল</button></div>
   </form>
 </dialog>
 

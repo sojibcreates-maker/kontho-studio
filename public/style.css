@@ -235,3 +235,14 @@ dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(4px)}
 .cast span{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:99px;background:var(--pan2);font-size:13px}
 .cast img{width:26px;height:26px;border-radius:50%}
 @media (max-width:860px){.vc .av{width:52px;height:52px}.vc .g{left:52px;top:12px}}
+
+dialog form{max-height:92vh;overflow:auto}
+.guide{margin:12px 0;border:1px solid rgba(247,193,92,.3);background:rgba(247,193,92,.05);border-radius:14px;padding:10px 14px}
+.guide summary{cursor:pointer;font-weight:600;color:var(--a1);list-style:none}
+.guide summary::-webkit-details-marker{display:none}
+.guide summary::after{content:" ▾";color:var(--mut)}.guide[open] summary::after{content:" ▴"}
+.tips{padding-left:20px;margin:10px 0;font-size:13.5px;color:var(--tx2)}.tips li{margin:6px 0}.tips b{color:var(--tx)}
+.best pre{white-space:pre-wrap;font-family:inherit;font-size:13.5px;line-height:1.7;background:rgba(0,0,0,.3);border:1px solid var(--ln);border-radius:12px;padding:12px 14px;margin:6px 0;color:var(--tx2)}
+:root.light .best pre{background:#fff}
+.dlg-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media (max-width:600px){.dlg-acts{display:grid;grid-template-columns:1fr 1fr}.dlg-acts .btn-primary{grid-column:1/-1}.dlg-acts button{justify-content:center}}
