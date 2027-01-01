@@ -2,7 +2,8 @@ import ASSETS from "./_assets.js";
 import * as tts from "../functions/api/tts.js";
 import * as voices from "../functions/api/voices.js";
 import * as status from "../functions/api/status.js";
-const ROUTES = { "/api/tts": tts, "/api/voices": voices, "/api/status": status };
+import * as analyze from "../functions/api/analyze.js";
+const ROUTES = { "/api/tts": tts, "/api/voices": voices, "/api/status": status, "/api/analyze": analyze };
 const SEC = { "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" };
 export default {
   async fetch(request, env) {

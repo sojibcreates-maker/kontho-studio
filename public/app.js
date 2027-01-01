@@ -10,7 +10,7 @@ const LS = {
 
 /* ---------------- i18n ---------------- */
 const EN = {
-  brand: "Kontho Studio", t_studio: "Studio", t_script: "Multi-character", t_design: "Voice design", t_library: "Library", t_history: "History", t_convert: "Converter", t_settings: "Settings",
+  brand: "Kontho Studio", t_studio: "Studio", t_script: "Multi-character", t_design: "Voice design", t_library: "Library", t_history: "History", t_settings: "Settings",
   studio_h: "Type it. Hear it.", sample: "Sample text…", s_story: "Story", s_news: "News", s_ad: "Advert", s_lesson: "Lesson", s_waz: "Islamic talk", clear: "Clear",
   ph_txt: "Type or paste here… long text is fine, we split it automatically.", mood: "Reading style", ph_style: "Your own direction (e.g. whispering, mysterious)",
   pace: "Pace", pitch: "Pitch", energy: "Energy", model: "Model", speedExport: "Export speed", vol: "Volume", trim: "Trim silence", norm: "Normalize volume", usedict: "Use pronunciation dictionary",
@@ -27,7 +27,10 @@ const EN = {
   savetest: "Save & test", delkey: "Delete key", keyNote: "The key stays in your browser. It goes straight to Google with each request; our server stores nothing.",
   dict_h: "Pronunciation dictionary", dict_p: "Write what to read instead of a word that comes out wrong. e.g. AI → এআই", addword: "Add word",
   bg_h: "Background music", bg_p: "Add a music file; it's mixed under the voice on export.", bgvol: "Music volume", bgon: "Add music",
-  foot: "Voices made with Google Gemini. Don't clone anyone's voice or use it to deceive.", paste_p: "One “Name: line” per row. Mood: “Name (angry): line”", use: "Use", cancel: "Cancel",
+  aipaste: "Arrange script with AI", aidetect: "Detect characters with AI", use: "Read as “Name: line”",
+  g_make: "Create", g_voice: "Voices", g_tools: "Tools", g_mine: "Mine", new: "New", t_voices: "Voice hub", t_dict: "Pronunciation", one: "Single voice", voice: "Voice", allvoices: "All voices →", ownstyle: "Own direction", fine: "Fine-tune", reset: "Reset", output: "Output",
+  seg_builtin: "Studio voices", seg_mine: "My voices", seg_lib: "Google library", alllang: "All languages", b_script: "Script", b_voices: "Voices", b_more: "More", word: "Word", readas: "Read as", appear: "Look & language", theme: "Dark / Light", scripthint: "Only changed lines are re-made", ph_hsearch: "Search history…", t_convert: "Video → Audio",
+  foot: "Voices made with Google Gemini. Don't clone anyone's voice or use it to deceive.", paste_p: "Paste any story, play or script. AI finds the characters, who says each line, and casts matching voices by gender, age and mood.", cancel: "Cancel",
 };
 const BN = {};
 let lang = LS.get("lang", "bn");
@@ -75,78 +78,112 @@ let selVoice = LS.get("voice", "Sulafat");
 let vFilter = "all";
 let favs = new Set(LS.get("favs", []));
 
+let hubSeg = "builtin";
+const avColor = (v, i = 0) => { const c = [["#f7c15c","#ff7a59"],["#8b7bff","#b794f6"],["#7ad3ff","#3b82f6"],["#3ecf8e","#10b981"],["#f687b3","#ec4899"],["#fbd38d","#f59e0b"],["#90cdf4","#8b7bff"],["#ff7a59","#f687b3"]]; let h = 0; for (const ch of v.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const [x, y] = c[h % c.length]; return `linear-gradient(135deg,${x},${y})`; };
+const USE = { Sulafat: "গল্প, বিজ্ঞাপন", Zephyr: "বিজ্ঞাপন", Charon: "সংবাদ, পাঠ", Achernar: "কবিতা", Schedar: "ডকুমেন্টারি", Sadaltager: "বয়ান, পাঠ", Laomedeia: "শিশুতোষ", Algenib: "ভৌতিক", Achird: "পডকাস্ট", Gacrux: "গল্প", Kore: "সংবাদ", Puck: "বিজ্ঞাপন", Rasalgethi: "পাঠ", Iapetus: "সংবাদ", Erinome: "পাঠ", Vindemiatrix: "বয়ান", Enceladus: "গল্প", Fenrir: "বিজ্ঞাপন", Sadachbia: "পডকাস্ট", Leda: "শিশুতোষ" };
+function waveBars(id) { let h = 7; for (const ch of id) h = (h * 17 + ch.charCodeAt(0)) % 997; let o = ""; for (let j = 0; j < 26; j++) o += `<i style="height:${20 + Math.abs(Math.sin(h + j * 0.7)) * 80}%"></i>`; return o; }
+function voiceCard(v, opts = {}) {
+  const el = document.createElement("div");
+  el.className = "vc" + (!opts.noSelect && v.id === selVoice ? " sel" : "");
+  el.innerHTML = `<button class="st ${favs.has(v.id) ? "on" : ""}" title="favourite"><svg><use href="#i-star"/></svg></button>
+    <img class="av" src="${avatarURL(v.id, v.g)}" alt="" loading="lazy">${v.g === "female" ? '<span class="g f">♀</span>' : v.g === "male" ? '<span class="g m">♂</span>' : ""}
+    <b></b><small></small><div class="mw">${waveBars(v.id)}</div>
+    <button class="pb" title="preview"><svg><use href="#i-play"/></svg></button>`;
+  $("b", el).textContent = vName(v);
+  $("small", el).textContent = vTrait(v) + (v.builtin && USE[v.id] && lang === "bn" ? " · " + USE[v.id] : "");
+  el.addEventListener("click", (e) => {
+    if (e.target.closest("button")) return;
+    if (opts.onPick) return opts.onPick(v);
+    pickVoice(v.id);
+  });
+  $(".st", el).onclick = () => { favs.has(v.id) ? favs.delete(v.id) : favs.add(v.id); LS.set("favs", [...favs]); renderVoices(); renderInspector(); };
+  $(".pb", el).onclick = (e) => previewVoice(v, e.currentTarget);
+  return el;
+}
+const voiceRow = (v, i, opts) => voiceCard(v, opts || {});
+function pickVoice(id) { selVoice = id; LS.set("voice", id); const r = LS.get("recent", []).filter((x) => x !== id); r.unshift(id); LS.set("recent", r.slice(0, 6)); renderVoices(); renderInspector(); toast(T("কণ্ঠ বাছাই: ", "Voice: ") + vName(voiceById(id))); }
 function renderVoices() {
   const list = $("#vList"); if (!list) return;
   const q = ($("#vSearch").value || "").trim().toLowerCase();
   const items = allVoices().filter((v) => {
+    if (hubSeg === "builtin" && !v.builtin) return false;
+    if (hubSeg === "custom" && v.builtin) return false;
     if (vFilter === "female" && v.g !== "female") return false;
     if (vFilter === "male" && v.g !== "male") return false;
     if (vFilter === "fav" && !favs.has(v.id)) return false;
-    if (vFilter === "custom" && v.builtin) return false;
     if (!q) return true;
-    return [v.bn, v.en, v.name, v.tb, v.te, v.desc, v.id].filter(Boolean).join(" ").toLowerCase().includes(q);
+    return [v.bn, v.en, v.name, v.tb, v.te, v.desc, v.id, USE[v.id]].filter(Boolean).join(" ").toLowerCase().includes(q);
   });
   list.innerHTML = "";
-  items.forEach((v, i) => list.appendChild(voiceRow(v, i)));
-  if (!items.length) list.innerHTML = `<p class="muted small">${T("কিছু পাওয়া যায়নি", "Nothing found")}</p>`;
-  const s = voiceById(selVoice);
-  $("#voiceSel").textContent = `${vName(s)} · ${vTrait(s)}`;
+  const groups = [["female", T("নারী কণ্ঠ", "Female voices"), "♀", "f"], ["male", T("পুরুষ কণ্ঠ", "Male voices"), "♂", "m"], ["other", T("অন্যান্য", "Other"), "◎", "o"]];
+  list.classList.remove("vgrid");
+  for (const [g, label, icon, cls] of groups) {
+    const gi = items.filter((v) => (g === "other" ? v.g !== "female" && v.g !== "male" : v.g === g)); if (!gi.length) continue;
+    const h = document.createElement("div"); h.className = "vsec " + cls; h.innerHTML = `<span class="ico">${icon}</span><span></span><span class="pill">${bnNum(gi.length)}</span><span class="ln"></span>`; $("span:nth-child(2)", h).textContent = label; list.appendChild(h);
+    const grid = document.createElement("div"); grid.className = "vgrid"; gi.forEach((v) => grid.appendChild(voiceCard(v))); list.appendChild(grid);
+  }
+  if (!items.length) list.innerHTML = `<div class="empty">${hubSeg === "custom" ? T("এখনো নিজের কণ্ঠ নেই — ভয়েস ডিজাইনে তৈরি করুন বা Google লাইব্রেরি থেকে যোগ করুন।", "No voices yet — create one in Voice design or add from the Google library.") : T("কিছু পাওয়া যায়নি", "Nothing found")}</div>`;
+  const mc = $("#myCount"); if (mc) mc.textContent = bnNum(LS.get("customVoices", []).length);
 }
-function voiceRow(v, i = 0, opts = {}) {
-  const el = document.createElement("div");
-  el.className = "v" + (v.id === selVoice && !opts.noSelect ? " sel" : "");
-  const color = COLORS[(v.id.length + i) % COLORS.length];
-  el.innerHTML = `<div class="av" style="background:${color}">${(vName(v) || "?").slice(0, 1)}</div>
-    <div class="nm"><b></b><small></small></div>
-    <button class="star ${favs.has(v.id) ? "on" : ""}" title="favourite">★</button>
-    <button class="play" title="preview">▶</button>`;
-  $("b", el).textContent = vName(v) + (v.g ? (v.g === "female" ? " ♀" : v.g === "male" ? " ♂" : "") : "");
-  $("small", el).textContent = vTrait(v);
-  el.addEventListener("click", (e) => {
-    if (e.target.closest("button")) return;
-    if (opts.onPick) return opts.onPick(v);
-    selVoice = v.id; LS.set("voice", selVoice); renderVoices();
-  });
-  $(".star", el).onclick = () => { favs.has(v.id) ? favs.delete(v.id) : favs.add(v.id); LS.set("favs", [...favs]); renderVoices(); };
-  $(".play", el).onclick = (e) => previewVoice(v, e.currentTarget);
-  return el;
+function voiceNowHTML(v) {
+  return `<img class="av" src="${avatarURL(v.id, v.g)}" alt=""><div class="nm"><b></b><small></small></div><span class="pb"><svg><use href="#i-play"/></svg></span>`;
+}
+function renderInspector() {
+  const v = voiceById(selVoice);
+  for (const box of [$("#voiceNow"), $("#voiceNowM")]) {
+    if (!box) continue;
+    box.innerHTML = box.id === "voiceNow" ? `<div class="voice-now">${voiceNowHTML(v)}</div>` : voiceNowHTML(v);
+    $("b", box).textContent = vName(v) + (v.g === "female" ? " ♀" : v.g === "male" ? " ♂" : "");
+    const m = MOODS.find((x) => x[0] === selMood);
+    $("small", box).textContent = vTrait(v) + (box.id === "voiceNowM" && m ? " · " + m[4] + " " + (lang === "en" ? m[2] : m[1]) : "");
+    const pb = $(".pb", box); pb.onclick = (e) => { e.stopPropagation(); previewVoice(v, pb); };
+  }
+  const mini = $("#voiceMini"); if (!mini) return; mini.innerHTML = "";
+  const ids = [...new Set([...favs, ...LS.get("recent", []), "Sulafat", "Zephyr", "Charon", "Achernar", "Sadaltager"])].filter((id) => allVoices().some((x) => x.id === id)).slice(0, 7);
+  ids.forEach((id) => { const x = voiceById(id); const b = document.createElement("button"); b.innerHTML = `<img src="${avatarURL(x.id, x.g)}" alt="">`; b.title = vName(x); if (id === selVoice) b.className = "sel"; b.onclick = () => pickVoice(id); mini.appendChild(b); });
 }
 
 /* ---------------- moods & style ---------------- */
 const MOODS = [
-  ["natural", "স্বাভাবিক", "Natural", "natural and conversational, like talking to a friend"],
-  ["story", "গল্প বলা", "Storytelling", "storytelling, slow and immersive with a little mystery, expressive pauses"],
-  ["news", "সংবাদ", "News", "professional TV news presenter, crisp, neutral and authoritative"],
-  ["ad", "বিজ্ঞাপন", "Advert", "energetic advert voice-over, quick, catchy and persuasive"],
-  ["teach", "শেখানো", "Teaching", "patient teacher, clear and well articulated, friendly"],
-  ["emotional", "আবেগী", "Emotional", "deeply emotional and heartfelt, tender"],
-  ["motivate", "অনুপ্রেরণা", "Motivational", "strong, inspiring motivational speaker, building energy"],
-  ["podcast", "পডকাস্ট", "Podcast", "relaxed podcast host, warm and intimate close-mic delivery"],
-  ["kids", "শিশুতোষ", "Kids", "playful and animated for children, bright and fun"],
-  ["poem", "কবিতা আবৃত্তি", "Poetry", "Bengali poetry recitation (abritti), rhythmic, dramatic and lyrical"],
-  ["horror", "ভৌতিক", "Horror", "eerie horror narration, low, tense whispering suspense"],
-  ["waz", "বয়ান", "Sermon", "calm, respectful Islamic lecture tone, gentle and sincere"],
-  ["sad", "দুঃখী", "Sad", "sad and melancholic, subdued"],
-  ["angry", "রাগী", "Angry", "angry and intense, forceful"],
-  ["whisper", "ফিসফিস", "Whisper", "whispering softly and intimately"],
-  ["doc", "ডকুমেন্টারি", "Documentary", "calm nature documentary narrator, awe-inspired and measured"],
+  ["natural", "স্বাভাবিক", "Natural", "natural and conversational, like talking to a friend", "💬"],
+  ["story", "গল্প বলা", "Storytelling", "storytelling, slow and immersive with a little mystery, expressive pauses", "📖"],
+  ["news", "সংবাদ", "News", "professional TV news presenter, crisp, neutral and authoritative", "📰"],
+  ["ad", "বিজ্ঞাপন", "Advert", "energetic advert voice-over, quick, catchy and persuasive", "📣"],
+  ["teach", "শেখানো", "Teaching", "patient teacher, clear and well articulated, friendly", "🎓"],
+  ["emotional", "আবেগী", "Emotional", "deeply emotional and heartfelt, tender", "💗"],
+  ["motivate", "অনুপ্রেরণা", "Motivational", "strong, inspiring motivational speaker, building energy", "🔥"],
+  ["podcast", "পডকাস্ট", "Podcast", "relaxed podcast host, warm and intimate close-mic delivery", "🎧"],
+  ["kids", "শিশুতোষ", "Kids", "playful and animated for children, bright and fun", "🧸"],
+  ["poem", "কবিতা আবৃত্তি", "Poetry", "Bengali poetry recitation (abritti), rhythmic, dramatic and lyrical", "✍️"],
+  ["horror", "ভৌতিক", "Horror", "eerie horror narration, low, tense whispering suspense", "👻"],
+  ["waz", "বয়ান", "Sermon", "calm, respectful Islamic lecture tone, gentle and sincere", "🕌"],
+  ["sad", "দুঃখী", "Sad", "sad and melancholic, subdued", "🌧️"],
+  ["angry", "রাগী", "Angry", "angry and intense, forceful", "😠"],
+  ["whisper", "ফিসফিস", "Whisper", "whispering softly and intimately", "🤫"],
+  ["doc", "ডকুমেন্টারি", "Documentary", "calm nature documentary narrator, awe-inspired and measured", "🌿"],
 ];
 let selMood = LS.get("mood", "natural");
+let moodsOpen = false;
 function renderMoods() {
   const box = $("#moods"); if (!box) return;
   box.innerHTML = "";
-  MOODS.forEach(([id, bn, en]) => {
+  const selIdx = MOODS.findIndex((m) => m[0] === selMood);
+  const list = moodsOpen || selIdx >= 8 ? MOODS : MOODS.slice(0, 8);
+  list.forEach(([id, bn, en, , e]) => {
     const b = document.createElement("button");
-    b.textContent = lang === "en" ? en : bn;
+    b.innerHTML = `<em>${e || "🎙"}</em>`; b.append(lang === "en" ? en : bn);
     b.className = id === selMood ? "on" : "";
-    b.onclick = () => { selMood = id; LS.set("mood", id); renderMoods(); };
+    b.onclick = () => { selMood = id; LS.set("mood", id); renderMoods(); renderInspector(); };
     box.appendChild(b);
   });
+  const mm = $("#moreMoods"); if (mm) mm.textContent = list.length < MOODS.length ? T(`＋ আরো ${bnNum(MOODS.length - 8)}টি ধরন`, `＋ ${MOODS.length - 8} more styles`) : T("কম দেখান", "Show less");
 }
 const PACE = [["খুব ধীর", "Very slow", "speaking very slowly"], ["ধীর", "Slow", "speaking slowly"], ["স্বাভাবিক", "Normal", ""], ["দ্রুত", "Fast", "speaking fast"], ["খুব দ্রুত", "Very fast", "speaking rapidly"]];
 const PITCH = [["খুব নিচু", "Very low", "very low, deep pitch"], ["নিচু", "Low", "low pitch"], ["স্বাভাবিক", "Normal", ""], ["উঁচু", "High", "higher pitch"], ["খুব উঁচু", "Very high", "very high pitch"]];
 const ENERGY = [["শান্ত", "Calm", "very calm and soft"], ["নরম", "Relaxed", "relaxed"], ["স্বাভাবিক", "Normal", ""], ["প্রাণবন্ত", "Lively", "lively and animated"], ["উচ্ছ্বসিত", "Excited", "highly energetic and excited"]];
+function fillRange(el) { const p = ((el.value - el.min) / (el.max - el.min)) * 100; el.style.setProperty("--p", p + "%"); }
 function updateSliders() {
+  $$('input[type=range]').forEach(fillRange);
   const f = (arr, id) => { const a = arr[+$("#" + id).value]; $("#" + id + "Out").textContent = lang === "en" ? a[1] : a[0]; };
   if (!$("#pace")) return;
   f(PACE, "pace"); f(PITCH, "pitch"); f(ENERGY, "energy");
@@ -165,13 +202,17 @@ function buildStyle(moodId, extra = "") {
 const TAGS = [["<short pause>", "⏸ ছোট বিরতি", "⏸ short pause"], ["<long pause>", "⏸⏸ লম্বা বিরতি", "⏸⏸ long pause"], ["<laugh>", "😄 হাসি", "😄 laugh"], ["<chuckle>", "🙂 মুচকি", "🙂 chuckle"],
   ["<sigh>", "😮‍💨 দীর্ঘশ্বাস", "😮‍💨 sigh"], ["<gasp>", "😲 হাঁপ", "😲 gasp"], ["<breath>", "🌬 শ্বাস", "🌬 breath"], ["<cough>", "🤧 কাশি", "🤧 cough"], ["<cry>", "😢 কান্না", "😢 cry"],
   ["<whispers>", "🤫 ফিসফিস", "🤫 whispers"], ["<shout>", "📣 চিৎকার", "📣 shout"], ["<yawn>", "🥱 হাই", "🥱 yawn"], ["<giggle>", "🤭 খিলখিল", "🤭 giggle"], ["<throat-clearing>", "গলা খাঁকারি", "throat clear"]];
+let tagsOpen = false;
 function renderTagbar() {
   const bar = $("#tagbar"); bar.innerHTML = "";
-  TAGS.forEach(([tag, bn, en]) => {
+  (tagsOpen ? TAGS : TAGS.slice(0, 6)).forEach(([tag, bn, en]) => {
     const b = document.createElement("button"); b.type = "button"; b.textContent = lang === "en" ? en : bn; b.title = tag;
     b.onclick = () => insertAtCursor($("#txt"), " " + tag + " ");
     bar.appendChild(b);
   });
+  const m = document.createElement("button"); m.type = "button"; m.className = "more";
+  m.textContent = tagsOpen ? T("কম", "Less") : T(`＋ আরো ${bnNum(TAGS.length - 6)}`, `＋ ${TAGS.length - 6} more`);
+  m.onclick = () => { tagsOpen = !tagsOpen; renderTagbar(); }; bar.appendChild(m);
 }
 function insertAtCursor(ta, s) {
   const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a;
@@ -187,6 +228,12 @@ const SAMPLES = {
   lesson: "আজ আমরা শিখব সালোকসংশ্লেষণ। সহজ কথায়, গাছ সূর্যের আলো, পানি আর কার্বন ডাই-অক্সাইড ব্যবহার করে নিজের খাবার তৈরি করে। <short pause> আর এই প্রক্রিয়ায় বাতাসে ছেড়ে দেয় অক্সিজেন।",
   waz: "প্রিয় ভাই ও বোনেরা, ধৈর্য এমন এক গুণ, যা মানুষকে কঠিন সময়েও স্থির রাখে। <short pause> যে ধৈর্য ধরে, সে কখনো খালি হাতে ফেরে না।",
 };
+
+const SAMPLE_LABELS = [["story", "📖 গল্প", "📖 Story"], ["news", "📰 সংবাদ", "📰 News"], ["ad", "📣 বিজ্ঞাপন", "📣 Advert"], ["lesson", "🎓 পাঠ", "🎓 Lesson"], ["waz", "🕌 বয়ান", "🕌 Talk"]];
+function renderSamples() {
+  const box = $("#samples"); if (!box) return; box.innerHTML = "";
+  SAMPLE_LABELS.forEach(([k, bn, en]) => { const b = document.createElement("button"); b.textContent = lang === "en" ? en : bn; b.onclick = () => { $("#txt").value = SAMPLES[k]; renderCounter(); saveDraft(); }; box.appendChild(b); });
+}
 
 /* ---------------- API ---------------- */
 const getKey = () => LS.get("key", "");
@@ -297,10 +344,13 @@ async function postProcess(x) {
   x = gain(x, +$("#vol").value);
   return mixBackground(x);
 }
-function drawWave(canvas, x) {
-  const dpr = devicePixelRatio || 1, w = (canvas.width = canvas.clientWidth * dpr), h = (canvas.height = 60 * dpr), c = canvas.getContext("2d");
-  c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--acc"); const step = Math.max(1, Math.floor(x.length / w));
-  for (let i = 0; i < w; i++) { let m = 0; for (let j = 0; j < step; j++) m = Math.max(m, Math.abs(x[i * step + j] || 0)); const bh = Math.max(1, m * h); c.fillRect(i, (h - bh) / 2, 1, bh); }
+function drawWave(canvas, x, prog = 0) {
+  const dpr = devicePixelRatio || 1, w = (canvas.width = Math.max(1, canvas.clientWidth * dpr)), h = (canvas.height = 48 * dpr), c = canvas.getContext("2d");
+  const cs = getComputedStyle(document.documentElement); const bars = Math.floor(w / (4 * dpr)); const step = Math.max(1, Math.floor(x.length / bars));
+  const g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, cs.getPropertyValue("--a1").trim() || "#f7c15c"); g.addColorStop(1, cs.getPropertyValue("--a2").trim() || "#ff7a59");
+  let peak = 0; for (let i = 0; i < x.length; i += 50) peak = Math.max(peak, Math.abs(x[i])); peak = peak || 1;
+  for (let i = 0; i < bars; i++) { let m = 0; for (let j = 0; j < step; j += 8) m = Math.max(m, Math.abs(x[i * step + j] || 0)); const bh = Math.max(2 * dpr, (m / peak) * h * 0.95);
+    c.fillStyle = i / bars <= prog ? g : (document.documentElement.classList.contains("light") ? "rgba(0,0,0,.18)" : "rgba(255,255,255,.2)"); c.fillRect(i * 4 * dpr, (h - bh) / 2, 2.5 * dpr, bh); }
 }
 
 /* ---------------- subtitles ---------------- */
@@ -376,7 +426,7 @@ async function generateStudio() {
     const finalSegs = scaleSegs(segs, rawAudio.length / SR, (fin.length / SR) - (lead ? 2.3 : 0), lead);
     lastResult = { audio: fin, segs: finalSegs, text: raw, voice, mood: selMood, model, title: raw.replace(/<[^>]+>/g, "").slice(0, 60) };
     showResult("#out", lastResult, generateStudio);
-    await saveHistory(lastResult);
+    await saveHistory(lastResult); $("#genHint").textContent = T("ইতিহাসে সেভ হয়েছে ✓", "Saved to history ✓");
   } catch (e) {
     if (e.name !== "AbortError" && e.message !== "NO_KEY") toast("⚠ " + e.message, 6000);
   } finally {
@@ -386,12 +436,21 @@ async function generateStudio() {
 function showResult(sel, res, regen) {
   const box = $(sel); box.classList.remove("hide");
   const wav = encodeWAV(res.audio); const url = URL.createObjectURL(wav);
-  const v = voiceById(res.voice);
-  box.innerHTML = `<div class="row between small muted"><span>${vName(v)} · ${fmtDur(Math.round(res.audio.length / SR))}</span><span>${res.model.replace("gemini-", "")}</span></div>
-    <canvas class="wave"></canvas><audio controls src="${url}"></audio>
-    <div class="dl"><button data-f="mp3">⬇ MP3</button><button data-f="wav">⬇ WAV</button><button data-f="srt">⬇ SRT</button><button data-f="vtt">⬇ VTT</button><button data-f="txt">⬇ TXT</button>
-    ${navigator.share ? '<button data-f="share">↗ ' + T("শেয়ার", "Share") + "</button>" : ""}<button data-f="regen">↻ ${T("আবার বানান", "Regenerate")}</button></div>`;
-  drawWave($("canvas", box), res.audio);
+  const v = voiceById(res.voice); const m = MOODS.find((x) => x[0] === res.mood);
+  const total = res.audio.length / SR;
+  box.innerHTML = `<div class="player"><button class="big"><svg><use href="#i-play"/></svg></button>
+    <div class="meta"><b></b><small class="tm"></small></div><canvas></canvas><audio src="${url}"></audio></div>
+    <div class="dl"><button data-f="mp3"><svg><use href="#i-down"/></svg>MP3</button><button data-f="wav"><svg><use href="#i-down"/></svg>WAV</button><button data-f="srt"><svg><use href="#i-sub"/></svg>SRT</button><button data-f="vtt">VTT</button><button data-f="txt">TXT</button>
+    ${navigator.share ? `<button data-f="share"><svg><use href="#i-share"/></svg>${T("শেয়ার", "Share")}</button>` : ""}<button data-f="regen"><svg><use href="#i-regen"/></svg>${T("আবার বানান", "Regenerate")}</button></div>`;
+  $(".meta b", box).textContent = res.kind === "script" ? "🎭 " + T("মাল্টি-চরিত্র দৃশ্য", "Multi-character scene") : vName(v) + (m ? " · " + (lang === "en" ? m[2] : m[1]) : "");
+  const au = $("audio", box), cv = $("canvas", box), btn = $(".big", box), tm = $(".tm", box);
+  const mmss = (t) => bnNum(Math.floor(t / 60)) + ":" + bnNum(String(Math.floor(t % 60)).padStart(2, "0"));
+  const draw = () => { drawWave(cv, res.audio, au.currentTime / total); tm.textContent = `${mmss(au.currentTime)} / ${mmss(total)} · ${res.model.replace("gemini-", "")}`; };
+  draw(); new ResizeObserver(draw).observe(cv);
+  btn.onclick = () => (au.paused ? au.play() : au.pause());
+  au.onplay = () => { $("use", btn).setAttribute("href", "#i-pause"); const f = () => { draw(); if (!au.paused) requestAnimationFrame(f); }; f(); };
+  au.onpause = au.onended = () => { $("use", btn).setAttribute("href", "#i-play"); draw(); };
+  cv.onclick = (e) => { const r = cv.getBoundingClientRect(); au.currentTime = ((e.clientX - r.left) / r.width) * total; draw(); };
   const name = "kontho-" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
   $$(".dl button", box).forEach((b) => (b.onclick = async () => {
     const f = b.dataset.f;
@@ -407,14 +466,16 @@ function showResult(sel, res, regen) {
       try { await navigator.share({ files: [file], title: "Kontho" }); } catch {}
     }
   }));
+  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 
 /* ---------------- previews ---------------- */
 let previewAudio = new Audio();
 async function previewVoice(v, btn) {
-  if (!previewAudio.paused && previewAudio.dataset.v === v.id) { previewAudio.pause(); btn.textContent = "▶"; return; }
-  btn.textContent = "…";
+  const setI = (i) => (btn.innerHTML = i === "…" ? "…" : `<svg><use href="#i-${i}"/></svg>`);
+  if (!previewAudio.paused && previewAudio.dataset.v === v.id) { previewAudio.pause(); setI("play"); return; }
+  setI("…");
   try {
     let blob = await idbGet("previews", v.id);
     if (!blob) {
@@ -426,8 +487,8 @@ async function previewVoice(v, btn) {
       await idbPut("previews", v.id, blob);
     }
     previewAudio.pause(); previewAudio = new Audio(URL.createObjectURL(blob)); previewAudio.dataset.v = v.id;
-    previewAudio.onended = () => (btn.textContent = "▶"); await previewAudio.play(); btn.textContent = "⏸";
-  } catch (e) { btn.textContent = "▶"; if (e.message !== "NO_KEY") toast("⚠ " + e.message); }
+    previewAudio.onended = previewAudio.onpause = () => setI("play"); await previewAudio.play(); setI("pause");
+  } catch (e) { setI("play"); if (e.message !== "NO_KEY") toast("⚠ " + e.message); }
 }
 
 /* ---------------- IndexedDB ---------------- */
@@ -455,14 +516,14 @@ async function renderHistory() {
   const list = $("#hList"); if (!list) return;
   const q = ($("#hSearch").value || "").toLowerCase();
   const items = (await idbAll("history")).sort((a, b) => b.date - a.date).filter((h) => !q || (h.title + " " + h.text).toLowerCase().includes(q));
-  list.innerHTML = items.length ? "" : `<p class="muted">${T("এখনো কিছু নেই। স্টুডিওতে প্রথম ভয়েস বানান।", "Nothing yet. Make your first voice in Studio.")}</p>`;
+  list.innerHTML = items.length ? "" : `<div class="empty">${T("এখনো কিছু নেই। স্টুডিওতে প্রথম ভয়েস বানান।", "Nothing yet. Make your first voice in Studio.")}</div>`;
   let total = 0;
   for (const h of items) {
     total += h.wav.size;
-    const el = document.createElement("div"); el.className = "hitem";
-    el.innerHTML = `<div><div class="t"><b></b></div><div class="small muted">${h.kind === "script" ? "🎭 " : ""}${vName(voiceById(h.voice))} · ${fmtDur(Math.round(h.dur))} · ${new Date(h.date).toLocaleString(lang === "en" ? "en-GB" : "bn-BD")}</div>
+    const el = document.createElement("div"); el.className = "hi"; const hv = voiceById(h.voice);
+    el.innerHTML = `${h.kind === "script" ? '<div class="av">🎭</div>' : `<img class="av" src="${avatarURL(hv.id, hv.g)}" alt="">`}<div style="min-width:0"><div class="t"><b></b></div><div class="m">${h.kind === "script" ? T("মাল্টি-চরিত্র", "Multi-character") : vName(hv)} · ${fmtDur(Math.round(h.dur))} · ${new Date(h.date).toLocaleString(lang === "en" ? "en-GB" : "bn-BD", { dateStyle: "medium", timeStyle: "short" })}</div>
       <audio controls preload="none"></audio></div>
-      <div class="dl" style="flex-direction:column"><button data-a="mp3">MP3</button><button data-a="wav">WAV</button><button data-a="srt">SRT</button><button data-a="ren">✎</button><button data-a="load">↺</button><button data-a="del" class="danger">✕</button></div>`;
+      <div class="dl"><button data-a="mp3"><svg><use href="#i-down"/></svg>MP3</button><button data-a="wav">WAV</button><button data-a="srt">SRT</button><button data-a="ren" title="rename">✎</button><button data-a="load" title="edit"><svg><use href="#i-regen"/></svg></button><button data-a="del" class="danger" title="delete">✕</button></div>`;
     $("b", el).textContent = h.title; $("audio", el).src = URL.createObjectURL(h.wav);
     $$("button", el).forEach((b) => (b.onclick = async () => {
       const a = b.dataset.a, nm = "kontho-" + h.title.replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 30);
@@ -478,6 +539,7 @@ async function renderHistory() {
     }));
     list.appendChild(el);
   }
+  const hc = $("#histCount"); if (hc && !q) hc.textContent = items.length ? bnNum(items.length) : "";
   $("#hUsage").textContent = items.length ? `${bnNum(items.length)} ${T("টি ক্লিপ", "clips")} · ${(total / 1048576).toFixed(1)} MB` : "";
 }
 
@@ -495,13 +557,14 @@ function renderScript() {
   const cl = $("#charList"); cl.innerHTML = "";
   script.chars.forEach((c) => {
     const el = document.createElement("div"); el.className = "ch";
-    el.innerHTML = `<div class="row gap"><input value=""><button class="ghost danger" title="remove">✕</button></div>
+    el.innerHTML = `<div class="hd"><img class="av" src="${avatarURL(c.voice, voiceById(c.voice).g)}" alt=""><input value=""><button class="danger" title="remove">✕</button></div>${c.role ? '<div class="role"></div>' : ""}
       <select class="cv"></select><select class="cm"></select>`;
     const inp = $("input", el); inp.value = c.name;
     inp.oninput = () => { c.name = inp.value.trim() || "?"; saveScript(); renderLines(); };
     $(".danger", el).onclick = () => { if (script.chars.length < 2) return; script.chars = script.chars.filter((x) => x !== c); script.lines = script.lines.filter((l) => l.c !== c.id); saveScript(); renderScript(); };
     const vs = $(".cv", el); allVoices().forEach((v) => vs.add(new Option(`${vName(v)} · ${vTrait(v)}`, v.id, false, v.id === c.voice)));
-    vs.onchange = () => { c.voice = vs.value; saveScript(); };
+    vs.onchange = () => { c.voice = vs.value; saveScript(); $(".av", el).src = avatarURL(c.voice, voiceById(c.voice).g); };
+    if (c.role) $(".role", el).textContent = c.role + (c.age ? " · " + ({ child: T("শিশু", "child"), young: T("তরুণ", "young"), adult: T("প্রাপ্তবয়স্ক", "adult"), old: T("বয়স্ক", "old") }[c.age] || "") : "");
     const ms = $(".cm", el); MOODS.forEach(([id, bn, en]) => ms.add(new Option(lang === "en" ? en : bn, id, false, id === c.mood)));
     ms.onchange = () => { c.mood = ms.value; saveScript(); };
     cl.appendChild(el);
@@ -513,7 +576,7 @@ function renderLines() {
   script.lines.forEach((l, i) => {
     const el = document.createElement("div"); el.className = "line"; el.dataset.id = l.id;
     el.innerHTML = `<select class="lc"></select><textarea rows="2"></textarea><input class="ls" placeholder="${T("মেজাজ (ঐচ্ছিক)", "mood (optional)")}">
-      <div class="acts"><button data-a="play" title="play">▶</button><button data-a="up">↑</button><button data-a="down">↓</button><button data-a="dup">⧉</button><button data-a="del" class="danger">✕</button></div>`;
+      <div class="acts"><button data-a="play" title="play"><svg><use href="#i-play"/></svg></button><button data-a="up">↑</button><button data-a="down">↓</button><button data-a="dup">⧉</button><button data-a="del" class="danger">✕</button></div>`;
     const sel = $(".lc", el); script.chars.forEach((c) => sel.add(new Option(c.name, c.id, false, c.id === l.c)));
     sel.onchange = () => { l.c = sel.value; saveScript(); };
     const ta = $("textarea", el); ta.value = l.text; ta.oninput = () => { l.text = ta.value; saveScript(); stats(); };
@@ -524,23 +587,23 @@ function renderLines() {
       if (a === "down" && i < script.lines.length - 1) [script.lines[i + 1], script.lines[i]] = [script.lines[i], script.lines[i + 1]];
       if (a === "dup") script.lines.splice(i + 1, 0, { ...l, id: uid() });
       if (a === "del") script.lines.splice(i, 1);
-      if (a === "play") { b.textContent = "…"; try { const x = await lineAudio(l); const au = new Audio(URL.createObjectURL(encodeWAV(x))); au.play(); } catch (e) { if (e.message !== "NO_KEY") toast("⚠ " + e.message); } b.textContent = "▶"; return; }
+      if (a === "play") { b.innerHTML = "…"; try { const x = await lineAudio(l); const au = new Audio(URL.createObjectURL(encodeWAV(x))); au.play(); } catch (e) { if (e.message !== "NO_KEY") toast("⚠ " + e.message); } b.innerHTML = '<svg><use href="#i-play"/></svg>'; return; }
       saveScript(); renderLines();
     }));
     ll.appendChild(el);
   });
   const row = $("#addLineRow"); row.innerHTML = "";
-  script.chars.forEach((c) => { const b = document.createElement("button"); b.className = "ghost"; b.textContent = "＋ " + c.name; b.onclick = () => { script.lines.push({ id: uid(), c: c.id, text: "", style: "" }); saveScript(); renderLines(); $("#lineList .line:last-child textarea").focus(); }; row.appendChild(b); });
+  script.chars.forEach((c) => { const b = document.createElement("button"); b.textContent = "＋ " + c.name; b.onclick = () => { script.lines.push({ id: uid(), c: c.id, text: "", style: "" }); saveScript(); renderLines(); $("#lineList .line:last-child textarea").focus(); }; row.appendChild(b); });
   stats();
 }
 function stats() {
   const chars = script.lines.reduce((n, l) => n + l.text.length, 0);
   $("#scriptStats").textContent = `${bnNum(script.chars.length)} ${T("চরিত্র", "characters")} · ${bnNum(script.lines.length)} ${T("লাইন", "lines")} · ${bnNum(chars)} ${T("অক্ষর", "chars")} · ${T("প্রায়", "about")} ${fmtDur(Math.round(chars / 14))}`;
 }
-function lineKey(l) { const c = charById(l.c); return [c.voice, c.mood, l.style, l.text, $("#model2").value].join("|"); }
+function lineKey(l) { const c = charById(l.c); return [c.voice, c.mood, c.note, l.style, l.text, $("#model2").value].join("|"); }
 async function lineAudio(l, signal) {
   const key = lineKey(l); if (lineCache.has(key)) return lineCache.get(key);
-  const c = charById(l.c); const style = buildStyle(c.mood, l.style);
+  const c = charById(l.c); const style = buildStyle(c.mood, [c.note, l.style].filter(Boolean).join(", "));
   const chunks = chunkText(applyDict(l.text)); const parts = [];
   for (const ch of chunks) parts.push(trimSilence(await synth({ text: ch, voice: c.voice, style, model: $("#model2").value, signal }), 0.012, 40));
   const x = concat(parts); lineCache.set(key, x); return x;
@@ -583,18 +646,74 @@ function parseScript(txt) {
   return chars.length ? { chars, lines } : null;
 }
 
+/* ---------------- AI script analysis & casting ---------------- */
+const NARRATOR_V = ["Charon", "Schedar", "Sulafat", "Iapetus", "Rasalgethi"];
+const OLD_V = ["Gacrux", "Algenib", "Sadaltager", "Rasalgethi", "Schedar", "Vindemiatrix"];
+const CHILD_V = ["Leda", "Laomedeia", "Autonoe", "Puck", "Fenrir", "Sadachbia"];
+function castVoices(chars) {
+  const used = new Set();
+  return chars.map((c) => {
+    const narrator = /কথক|narrator|বর্ণনা/i.test(c.name);
+    const g = c.gender === "female" ? "female" : "male";
+    let best = null, bestS = -1e9;
+    for (const v of VOICES) {
+      let sc = 0;
+      if (v.g !== g) sc -= 100;
+      if (used.has(v.id)) sc -= 40;
+      for (const t of c.traits || []) if (v.te.toLowerCase() === String(t).toLowerCase()) sc += 6;
+      if (narrator && NARRATOR_V.includes(v.id)) sc += 10 - NARRATOR_V.indexOf(v.id);
+      if (c.age === "old" && OLD_V.includes(v.id)) sc += 8;
+      if (c.age === "child" && CHILD_V.includes(v.id)) sc += 8;
+      if (c.age === "young" && ["Leda", "Puck", "Laomedeia", "Sadachbia", "Zephyr", "Achird"].includes(v.id)) sc += 3;
+      if (c.age !== "old" && OLD_V.includes(v.id)) sc -= 3;
+      sc += (v.id.charCodeAt(1) % 3) * 0.1;
+      if (sc > bestS) { bestS = sc; best = v; }
+    }
+    used.add(best.id);
+    return best.id;
+  });
+}
+function moodFor(c) {
+  if (/কথক|narrator/i.test(c.name)) return "story";
+  if (c.age === "child") return "kids";
+  return "natural";
+}
+async function aiAnalyze(text) {
+  if (!getKey()) { toast(T("AI বিশ্লেষণের জন্য আগে নিজের ফ্রি key বসান", "Add your free key first for AI analysis")); showTab("settings"); return; }
+  prog("#progress2", 0.15, T("🤖 AI স্ক্রিপ্ট পড়ছে, চরিত্র খুঁজছে…", "🤖 AI is reading the script…"));
+  let t = 0.15; const iv = setInterval(() => { t = Math.min(0.9, t + 0.04); prog("#progress2", t, T("🤖 AI স্ক্রিপ্ট পড়ছে, চরিত্র খুঁজছে…", "🤖 AI is reading the script…")); }, 600);
+  try {
+    const r = await api("/api/analyze", { method: "POST", body: JSON.stringify({ text }) }, 2);
+    const voices = castVoices(r.characters);
+    const chars = r.characters.map((c, i) => ({ id: uid(), name: c.name, voice: voices[i], mood: moodFor(c), note: c.style || "", role: c.role || "", age: c.age || "", gender: c.gender }));
+    const byName = new Map(chars.map((c) => [c.name, c]));
+    const lines = [];
+    for (const l of r.lines) {
+      let c = byName.get(l.speaker);
+      if (!c) { c = { id: uid(), name: l.speaker, voice: castVoices([{ name: l.speaker, gender: "male" }])[0], mood: "natural", note: "" }; chars.push(c); byName.set(c.name, c); }
+      if (String(l.text || "").trim()) lines.push({ id: uid(), c: c.id, text: String(l.text).trim(), style: l.emotion || "" });
+    }
+    script = { chars, lines }; saveScript(); renderScript();
+    const out = $("#out2"); out.classList.remove("hide");
+    out.innerHTML = `<b>✓ ${T(`${bnNum(chars.length)}টি চরিত্র, ${bnNum(lines.length)}টি লাইন পাওয়া গেছে — কণ্ঠ বসানো হয়েছে`, `${chars.length} characters, ${lines.length} lines found — voices cast`)}</b><div class="cast"></div><p class="muted small">${T("কোনো কণ্ঠ পছন্দ না হলে চরিত্রের কার্ড থেকে বদলে নিন, তারপর “পুরো দৃশ্য বানান” চাপুন।", "Change any voice from the character cards, then press “Make the whole scene”.")}</p>`;
+    chars.forEach((c) => { const v = voiceById(c.voice); const sp = document.createElement("span"); sp.innerHTML = `<img src="${avatarURL(v.id, v.g)}" alt="">`; sp.append(`${c.name} → ${vName(v)}`); $(".cast", out).appendChild(sp); });
+  } catch (e) {
+    if (e.message !== "NO_KEY") { toast("⚠ " + e.message + T(" — সাধারণ পার্স চেষ্টা করছি", " — trying simple parse"), 6000); const s = parseScript(text); if (s) { script = s; saveScript(); renderScript(); } }
+  } finally { clearInterval(iv); prog("#progress2", null); }
+}
+
 /* ---------------- voice design ---------------- */
 const IDEAS = [["👴 দাদু", "৭০ বছরের স্নেহময় গ্রামের দাদু, একটু ভাঙা ভারী কণ্ঠ, ধীরে ধীরে গল্প বলেন।"], ["📻 রেডিও জকি", "২৫ বছরের চটপটে তরুণী রেডিও জকি, হাসিখুশি, দ্রুত ও প্রাণবন্ত।"],
   ["🎙 ডকুমেন্টারি", "৪০ বছরের গভীর, গম্ভীর পুরুষ কণ্ঠ, শান্ত ও বিস্ময়ভরা ডকুমেন্টারি ধারাভাষ্যকার।"], ["🧒 শিশু", "৮ বছরের কৌতূহলী ছোট ছেলে, উঁচু কণ্ঠ, উত্তেজিত হয়ে প্রশ্ন করে।"], ["🕌 বক্তা", "৫০ বছরের শান্ত, নম্র ও আন্তরিক ইসলামিক বক্তা, স্পষ্ট উচ্চারণ।"]];
 function renderDesign() {
   const box = $("#designIdeas"); box.innerHTML = "";
-  IDEAS.forEach(([lbl, d]) => { const b = document.createElement("button"); b.className = "ghost"; b.textContent = lbl; b.onclick = () => { $("#dDesc").value = d; $("#dName").value ||= lbl.replace(/^\S+\s/, ""); }; box.appendChild(b); });
+  IDEAS.forEach(([lbl, d]) => { const b = document.createElement("button"); b.textContent = lbl; b.onclick = () => { $("#dDesc").value = d; $("#dName").value ||= lbl.replace(/^\S+\s/, ""); }; box.appendChild(b); });
   const base = $("#dBase"); base.length = 1; allVoices().forEach((v) => base.add(new Option(`${vName(v)} · ${vTrait(v)}`, v.id)));
   const my = $("#myVoices"); my.innerHTML = ""; const cv = LS.get("customVoices", []);
   if (!cv.length) my.innerHTML = `<p class="muted small">${T("এখনো কোনো কণ্ঠ নেই।", "No voices yet.")}</p>`;
   cv.forEach((v, i) => {
     const row = voiceRow(v, i, { noSelect: true, onPick: () => { selVoice = v.id; LS.set("voice", v.id); renderVoices(); showTab("studio"); } });
-    const del = document.createElement("button"); del.textContent = "✕"; del.className = "danger";
+    const del = document.createElement("button"); del.textContent = "✕"; del.className = "x danger";
     del.onclick = async () => { if (!confirm(T("এই কণ্ঠ মুছবেন?", "Delete this voice?"))) return; if (v.id.startsWith("voice_")) { try { await api("/api/voices?id=" + encodeURIComponent(v.id), { method: "DELETE" }); } catch {} } LS.set("customVoices", cv.filter((x) => x.id !== v.id)); renderDesign(); renderVoices(); };
     row.appendChild(del); my.appendChild(row);
   });
@@ -627,7 +746,7 @@ async function searchLibrary(more = false) {
     (r.voices || []).forEach((x, i) => {
       const v = { id: x.id || x.name, name: x.display_name || x.displayName || x.id, g: x.gender, desc: [x.language_code || x.languageCode, x.accent, x.persona, x.description].filter(Boolean).join(" · ").slice(0, 80) };
       const row = voiceRow(v, i, { noSelect: true, onPick: () => {} });
-      const add = document.createElement("button"); add.textContent = "＋"; add.title = T("আমার কণ্ঠে যোগ", "Add to my voices");
+      const add = document.createElement("button"); add.textContent = "＋"; add.className = "x"; add.title = T("আমার কণ্ঠে যোগ", "Add to my voices");
       add.onclick = () => { const cv = LS.get("customVoices", []); if (!cv.find((c) => c.id === v.id)) { cv.push(v); LS.set("customVoices", cv); } toast(T("যোগ হয়েছে", "Added")); renderVoices(); renderDesign(); renderScript(); };
       row.appendChild(add); $("#libList").appendChild(row);
     });
@@ -681,7 +800,9 @@ async function recordWebm(chans, sr, kbps) {
 /* ---------------- settings ---------------- */
 async function refreshKeyBadge(test = false) {
   const b = $("#keyBadge"); const has = !!getKey();
-  b.className = "badge" + (has ? " ok" : ""); b.textContent = has ? T("নিজের key ✓", "Own key ✓") : T("key নেই", "No key");
+  b.className = "badge" + (has ? " ok" : ""); b.textContent = has ? T("● key ✓", "● key ✓") : T("key যোগ করুন", "Add key");
+  $("#planDot").className = "dot" + (has ? " ok" : ""); $("#planTxt").textContent = has ? T("নিজের key সংযুক্ত", "Own key connected") : T("key যোগ করা হয়নি", "No key yet");
+  $("#planSub").textContent = has ? T("আনলিমিটেড · কোনো লাইন নেই", "Unlimited · no queue") : T("ফ্রি key বসাতে চাপুন", "Tap to add a free key");
   if (!test) return;
   $("#keyStatus").textContent = T("পরীক্ষা হচ্ছে…", "Testing…");
   try { const r = await api("/api/status", { method: "GET" }, 1); $("#keyStatus").textContent = r.ok ? T("✓ key কাজ করছে — আনলিমিটেড চালু", "✓ Key works — unlimited on") : "✗ " + (r.message || T("key কাজ করছে না", "Key not working")); $("#keyStatus").style.color = r.ok ? "var(--ok)" : "var(--bad)"; }
@@ -702,24 +823,47 @@ function renderDict() {
 
 /* ---------------- misc ui ---------------- */
 function toast(msg, ms = 3500) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("show"), ms); }
+const TITLES = { studio: ["তৈরি করুন", "Create", "যা লিখবেন, তা-ই শোনাবে", "Type it. Hear it."], script: ["তৈরি করুন", "Create", "এক স্ক্রিপ্ট, অনেক চরিত্র", "One script, many characters"],
+  voices: ["কণ্ঠ", "Voices", "আপনার মেজাজের কণ্ঠ খুঁজুন", "Find the voice for your mood"], design: ["কণ্ঠ", "Voices", "ভয়েস ডিজাইন", "Voice design"],
+  convert: ["টুলস", "Tools", "ভিডিও থেকে অডিও, ফরম্যাট বদল, কাটা", "Video to audio, convert, trim"], dict: ["টুলস", "Tools", "উচ্চারণ অভিধান", "Pronunciation dictionary"],
+  history: ["আমার", "Mine", "আপনার ভয়েস — মেয়াদ নেই", "Your clips — never expire"], settings: ["আমার", "Mine", "সেটিংস", "Settings"] };
+let curTab = "studio";
 function showTab(name) {
   if (!document.getElementById("tab-" + name)) name = "studio";
-  $$(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name)); $$(".tab").forEach((s) => s.classList.toggle("on", s.id === "tab-" + name));
+  curTab = name;
+  $$("[data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+  $$(".tab").forEach((s) => s.classList.toggle("on", s.id === "tab-" + name));
+  const t = TITLES[name]; $("#crumb").textContent = lang === "en" ? t[1] : t[0]; $("#pageTitle").textContent = lang === "en" ? t[3] : t[2];
+  document.title = (lang === "en" ? t[3] : t[2]) + " · " + T("কণ্ঠ স্টুডিও", "Kontho Studio");
   if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
-  if (name === "history") renderHistory(); if (name === "design") renderDesign(); if (name === "script") renderScript();
+  $("#side").classList.remove("open"); $("#scrim").classList.remove("show");
+  if (name === "history") renderHistory(); if (name === "design") renderDesign(); if (name === "script") renderScript(); if (name === "voices") renderVoices();
+  window.scrollTo({ top: 0 });
 }
 
 /* ---------------- init ---------------- */
 function init() {
   if (LS.get("theme", "dark") === "light") document.documentElement.classList.add("light");
-  $$(".tabs button").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
-  $("#langBtn").onclick = () => { lang = lang === "en" ? "bn" : "en"; LS.set("lang", lang); applyLang(); renderTagbar(); renderScript(); };
-  $("#themeBtn").onclick = () => { document.documentElement.classList.toggle("light"); LS.set("theme", document.documentElement.classList.contains("light") ? "light" : "dark"); };
+  $$("[data-tab]").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+  $$("[data-goto]").forEach((b) => (b.onclick = () => showTab(b.dataset.goto)));
+  const toggleLang = () => { lang = lang === "en" ? "bn" : "en"; LS.set("lang", lang); applyLang(); renderTagbar(); renderScript(); renderInspector(); renderSamples(); showTab(curTab); };
+  const toggleTheme = () => { document.documentElement.classList.toggle("light"); LS.set("theme", document.documentElement.classList.contains("light") ? "light" : "dark"); };
+  $("#langBtn").onclick = $("#langBtn2").onclick = toggleLang; $("#themeBtn").onclick = $("#themeBtn2").onclick = toggleTheme;
+  const openSide = () => { $("#side").classList.add("open"); $("#scrim").classList.add("show"); };
+  $("#menuBtn").onclick = $("#moreBtn").onclick = openSide; $("#scrim").onclick = () => { $("#side").classList.remove("open"); $("#scrim").classList.remove("show"); };
+  $("#keyBadge").onclick = $("#planCard").onclick = () => showTab("settings");
+  $("#voiceNowM").onclick = () => showTab("voices");
+  $("#moreMoods").onclick = () => { moodsOpen = !moodsOpen; renderMoods(); };
+  $("#styleToggle").onclick = () => { $("#customStyle").classList.toggle("hide"); $("#customStyle").focus(); };
+  $("#customStyle").value = LS.get("customStyle", ""); if ($("#customStyle").value) $("#customStyle").classList.remove("hide");
+  $("#customStyle").oninput = (e) => LS.set("customStyle", e.target.value);
+  $("#resetTune").onclick = () => { ["pace", "pitch", "energy"].forEach((id) => { $("#" + id).value = 2; LS.set("s:" + id, 2); }); updateSliders(); };
+  $$("#hubSeg button").forEach((b) => (b.onclick = () => { hubSeg = b.dataset.seg; $$("#hubSeg button").forEach((x) => x.classList.toggle("on", x === b)); $("#hubVoices").classList.toggle("hide", hubSeg === "library"); $("#hubLib").classList.toggle("hide", hubSeg !== "library"); renderVoices(); }));
   $("#txt").value = LS.get("draft", "");
   $("#txt").oninput = () => { renderCounter(); saveDraft(); };
   $("#txt").onkeydown = (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") generateStudio(); };
   $("#clearTxt").onclick = () => { $("#txt").value = ""; renderCounter(); saveDraft(); };
-  $("#sampleSel").onchange = (e) => { if (SAMPLES[e.target.value]) { $("#txt").value = SAMPLES[e.target.value]; renderCounter(); saveDraft(); } e.target.value = ""; };
+  renderSamples();
   ["pace", "pitch", "energy", "rate", "vol", "gap", "bgVol"].forEach((id) => { const el = $("#" + id); el.value = LS.get("s:" + id, el.value); el.oninput = () => { LS.set("s:" + id, el.value); updateSliders(); }; });
   ["model", "model2"].forEach((id) => { $("#" + id).value = LS.get("s:" + id, $("#" + id).value); $("#" + id).onchange = (e) => LS.set("s:" + id, e.target.value); });
   $("#genBtn").onclick = generateStudio; $("#stopBtn").onclick = () => abortCtl?.abort();
@@ -729,7 +873,7 @@ function init() {
   $("#addChar").onclick = () => { const used = new Set(script.chars.map((c) => c.voice)); const v = VOICES.find((x) => !used.has(x.id)) || VOICES[0]; script.chars.push({ id: uid(), name: T("চরিত্র ", "Character ") + (script.chars.length + 1), voice: v.id, mood: "natural" }); saveScript(); renderScript(); };
   $("#genScript").onclick = generateScript;
   $("#pasteScript").onclick = () => $("#pasteDlg").showModal();
-  $("#pasteDlg").addEventListener("close", () => { if ($("#pasteDlg").returnValue !== "ok") return; const s = parseScript($("#pasteTxt").value); if (!s) return toast(T("“নাম: সংলাপ” ফরম্যাটে লিখুন", "Use “Name: line” format")); script = s; saveScript(); renderScript(); toast(T(`${bnNum(s.chars.length)} চরিত্র, ${bnNum(s.lines.length)} লাইন পাওয়া গেছে`, `${s.chars.length} characters, ${s.lines.length} lines found`)); });
+  $("#pasteDlg").addEventListener("close", () => { const rv = $("#pasteDlg").returnValue; if (rv === "ai") { const t = $("#pasteTxt").value.trim(); if (t) aiAnalyze(t); return; } if (rv !== "ok") return; const s = parseScript($("#pasteTxt").value); if (!s) return toast(T("“নাম: সংলাপ” ফরম্যাটে লিখুন", "Use “Name: line” format")); script = s; saveScript(); renderScript(); toast(T(`${bnNum(s.chars.length)} চরিত্র, ${bnNum(s.lines.length)} লাইন পাওয়া গেছে`, `${s.chars.length} characters, ${s.lines.length} lines found`)); });
   $("#exportScript").onclick = () => download(new Blob([JSON.stringify(script, null, 2)], { type: "application/json" }), "kontho-script.json");
   $("#importScript").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const t = await f.text(); try { const s = JSON.parse(t); if (s.chars && s.lines) { script = s; } else throw 0; } catch { const s = parseScript(t); if (!s) return toast("✗"); script = s; } saveScript(); renderScript(); e.target.value = ""; };
   $("#clearScript").onclick = () => { if (!confirm(T("সব লাইন মুছবেন?", "Clear all lines?"))) return; script.lines = []; saveScript(); renderScript(); };
@@ -750,7 +894,7 @@ function init() {
   $("#keyDel").onclick = () => { LS.set("key", ""); $("#keyInput").value = ""; refreshKeyBadge(); $("#keyStatus").textContent = ""; };
   $("#dictAdd").onclick = () => { const d = LS.get("dict", []); d.push(["", ""]); LS.set("dict", d); renderDict(); };
   $("#bgOn").checked = LS.get("bgOn", false); $("#bgOn").onchange = (e) => LS.set("bgOn", e.target.checked);
-  renderTagbar(); renderDict(); applyLang(); refreshKeyBadge(); renderScript();
+  renderTagbar(); renderDict(); applyLang(); refreshKeyBadge(); renderScript(); renderInspector(); renderHistory();
   showTab((location.hash || "#studio").slice(1).replace(/[^a-z]/g, "") || "studio");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 }
