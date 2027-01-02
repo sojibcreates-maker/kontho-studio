@@ -758,3 +758,8 @@ body.no-key .as-key{display:flex!important}
 .kd-row .sp-ok{flex:1}
 .kd-msg{margin:0;font-size:13.5px;color:#6B7280;min-height:1em}.kd-msg.ok{color:#15803D}.kd-msg.bad{color:#B91C1C}
 .kd-more{display:flex;align-items:center;gap:12px;background:#F7F6F2;border-radius:20px;padding:14px 16px;text-align:left;color:#14161C}.kd-more b{display:block;font-weight:400;font-size:16px}.kd-more small{font-size:12.5px;color:#6B7280}.kd-more i{margin-left:auto;font-style:normal;font-size:22px;color:#9CA3AF}
+.sp-ep{background:#F7F6F2;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.sp-epb{display:flex;flex-direction:column;gap:8px}.sp-epb.hide{display:none}
+.sp-num{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #E8E6E0;border-radius:99px;padding:4px;width:max-content}.sp-num button{width:36px;height:36px;border-radius:50%;background:#F0EFF3;font-size:18px;color:#222}.sp-num b{font-weight:400;min-width:28px;text-align:center;font-size:16px}
+.sp-hint{font-size:12.5px;color:#6B7280;margin:0;line-height:1.6}
+#spPrev{min-height:80px!important}

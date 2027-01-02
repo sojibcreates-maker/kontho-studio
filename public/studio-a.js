@@ -167,17 +167,34 @@
   /* ---------- স্ক্রিপ্ট: AI prompt builder + smart paste ---------- */
   const TAGMAP = { "হাসি": "<laugh>", "হাসে": "<laugh>", "মুচকি": "<chuckle>", "মুচকি হাসি": "<chuckle>", "খিলখিল": "<giggle>", "দীর্ঘশ্বাস": "<sigh>", "কান্না": "<cry>", "কাঁদে": "<cry>", "হাঁপ": "<gasp>", "হাঁপায়": "<gasp>", "কাশি": "<cough>", "ফিসফিস": "<whispers>", "চিৎকার": "<shout>", "বিরতি": "<short pause>", "থেমে": "<short pause>", "লম্বা বিরতি": "<long pause>", "হাই": "<yawn>", "শ্বাস": "<breath>", "গলা খাঁকারি": "<throat-clearing>", laugh: "<laugh>", sigh: "<sigh>", pause: "<short pause>" };
   const LMOOD = { "স্বাভাবিক": "natural and conversational", "খুশি": "happy and cheerful, smiling", "আনন্দিত": "happy and cheerful, smiling", "উত্তেজিত": "excited and energetic", "দুঃখী": "sad and melancholic, subdued", "রাগী": "angry and intense, forceful", "রেগে": "angry and intense, forceful", "ভয়": "scared and trembling, nervous", "ভীত": "scared and trembling, nervous", "অবাক": "surprised, amazed", "ফিসফিস": "whispering softly", "আবেগী": "deeply emotional and heartfelt", "গল্প বলা": "storytelling, immersive with expressive pauses", "শিশুতোষ": "playful and animated, bright", "ভৌতিক": "eerie, low, tense suspense", "ব্যঙ্গ": "sarcastic, teasing", "লজ্জা": "shy and hesitant", "ক্লান্ত": "tired and weary", "চিন্তিত": "worried, thoughtful", "গম্ভীর": "serious and grave" };
-  const PTYPES = [["drama", "নাটক"], ["kids", "কার্টুন/শিশু"], ["comedy", "হাসির"], ["ad", "বিজ্ঞাপন"], ["podcast", "পডকাস্ট"], ["horror", "ভৌতিক"], ["story", "গল্প"]];
+  const PTYPES = [["drama", "অডিও নাটক"], ["story", "গল্প পাঠ (কথক বেশি)"], ["podcast", "পডকাস্ট/আলাপ"], ["ad", "বিজ্ঞাপন"], ["reel", "শর্ট রিল"]];
+  const PCATS = [["family", "পারিবারিক", "family drama, relationships, sacrifice"], ["romance", "রোমান্টিক", "love story, longing, tender moments"], ["thriller", "থ্রিলার/রহস্য", "mystery, suspense, twists"], ["horror", "ভৌতিক", "horror, fear, eerie atmosphere"], ["comedy", "হাসির", "comedy, witty banter, funny situations"], ["social", "সামাজিক", "social issues, injustice, change"], ["islamic", "ইসলামিক/শিক্ষণীয়", "moral lesson, faith, kindness"], ["motivation", "অনুপ্রেরণা", "struggle to success, hope"], ["kids", "শিশুতোষ/রূপকথা", "fairy tale, animals, magic, simple words"], ["crime", "ক্রাইম/অ্যাকশন", "crime, police, chase, danger"], ["scifi", "সাই-ফাই/ফ্যান্টাসি", "future, technology, magic worlds"], ["history", "ঐতিহাসিক", "history, kings, freedom struggle"], ["village", "গ্রামীণ", "village life of Bangladesh, nature, simple people"], ["sad", "দুঃখের/ট্র্যাজেডি", "tragedy, loss, tears"]];
+  const PEMO = [["auto", "গল্প অনুযায়ী"], ["tear", "কান্না-আবেগ"], ["thrill", "টানটান উত্তেজনা"], ["fear", "ভয়"], ["laugh", "হাসি-মজা"], ["warm", "মিষ্টি-উষ্ণ"], ["anger", "রাগ-প্রতিশোধ"]];
   const PLEN = [["short", "ছোট", 12, "প্রায় ১ মিনিট"], ["mid", "মাঝারি", 25, "২-৩ মিনিট"], ["long", "বড়", 50, "৫ মিনিট"]];
-  let pst = LS.get("promptOpts", { topic: "", type: "drama", n: 3, len: "short", narr: true });
+  let pst = Object.assign({ topic: "", type: "drama", cat: "family", emo: "auto", n: 3, len: "mid", narr: true, series: false, ep: 1, total: 5, prev: "" }, LS.get("promptOpts", {}));
+  if (!PTYPES.some((t) => t[0] === pst.type)) pst.type = "drama";
   let pTab = "ai", pReplace = true;
 
   function buildPrompt() {
-    const ty = (PTYPES.find((t) => t[0] === pst.type) || PTYPES[0])[1], ln = PLEN.find((l) => l[0] === pst.len) || PLEN[0];
-    return `তুমি একজন দক্ষ বাংলা অডিও-নাটকের স্ক্রিপ্ট রাইটার। নিচের বিষয়ে একটি ${ty} লেখো।
-বিষয়: ${pst.topic.trim() || "(তোমার পছন্দের একটি মজার বিষয়)"}
+    const ty = (PTYPES.find((t) => t[0] === pst.type) || PTYPES[0])[1], cat = PCATS.find((c) => c[0] === pst.cat) || PCATS[0], ln = PLEN.find((l) => l[0] === pst.len) || PLEN[0], emo = PEMO.find((e) => e[0] === pst.emo) || PEMO[0];
+    const ep = pst.series ? `\nপর্ব: এটি ${bnNum(pst.total)} পর্বের একটি সিরিজের ${bnNum(pst.ep)} নম্বর পর্ব।${pst.ep > 1 ? (pst.prev.trim() ? ` আগের পর্বের সারাংশ: ${pst.prev.trim()}` : " আগের পর্বের ঘটনা থেকে কাহিনি চালিয়ে যাও।") : " এটি প্রথম পর্ব — চরিত্র আর মূল রহস্য/সমস্যা পরিচয় করিয়ে দাও।"}` : "";
+    const epRules = pst.series ? `
+পর্বের নিয়ম:
+• পর্বের শেষ লাইনে একটা জোরালো ক্লিফহ্যাঙ্গার রাখো — নতুন রহস্য, বিপদ বা চমক, যাতে শ্রোতা পরের পর্বের জন্য অপেক্ষা করে।${pst.ep >= pst.total ? " (এটি শেষ পর্ব — সব রহস্যের সমাধান করে আবেগঘন সমাপ্তি দাও, ক্লিফহ্যাঙ্গার নয়।)" : ""}
+• ${pst.ep > 1 ? "শুরুতে কথক এক-দুই লাইনে আগের পর্বের কথা মনে করিয়ে দেবে, তারপর সরাসরি হুক।" : "চরিত্রগুলোর নাম আর স্বভাব পরের পর্বেও একই থাকবে।"}
+• সংলাপের পরে আলাদা লাইনে লিখবে: "পরের পর্বের সারাংশ: ..." (এক-দুই বাক্যে এই পর্বে কী হলো) — এটি আমি পরের পর্বে ব্যবহার করব।` : "";
+    return `তুমি একজন দক্ষ বাংলা অডিও-গল্পকার ও স্ক্রিপ্ট রাইটার, যার গল্প শুরু থেকে শেষ পর্যন্ত শ্রোতাকে ধরে রাখে। নিচের তথ্য দিয়ে একটি ${ty} লেখো।
+ক্যাটাগরি: ${cat[1]} (${cat[2]})
+বিষয়: ${pst.topic.trim() || "(এই ক্যাটাগরির একটি নতুন, অপ্রত্যাশিত গল্প তুমি বেছে নাও)"}
 চরিত্র: ${bnNum(pst.n)} জন${pst.narr ? " এবং একজন কথক" : ""}
 দৈর্ঘ্য: প্রায় ${bnNum(ln[2])}টি সংলাপ (${ln[3]})
+মূল আবেগ: ${emo[0] === "auto" ? "গল্প ও ক্যাটাগরি অনুযায়ী তুমি ঠিক করো" : emo[1]}${ep}
+
+গল্প বলার নিয়ম:
+• হুক: প্রথম ১-২ লাইনেই একটা ধাক্কা দেওয়া হুক — চমকে দেওয়া ঘটনা, রহস্যময় প্রশ্ন, বিপদ বা অবিশ্বাস্য কথা — যাতে শ্রোতা না শুনে থামতে না পারে। ভূমিকা, শুভেচ্ছা বা ধীরে শুরু একদম নয়।
+• প্রতি কয়েক লাইনে নতুন কৌতূহল, মোড় বা চমক রাখো; মাঝখানে গল্প যেন ঝুলে না যায়।
+• আবেগ: গল্পের মুহূর্ত অনুযায়ী আবেগ ওঠানামা করবে — হাসি, ভয়, কান্না, রাগ, স্বস্তি। প্রতিটি সংলাপের মেজাজ সেই মুহূর্তের আবেগের সাথে মিলবে, আর দরকারি জায়গায় আবেগ-ট্যাগ দেবে।
+• শেষটা মনে দাগ কাটার মতো — চমক, শিক্ষা বা আবেগঘন সমাপ্তি${pst.series && pst.ep < pst.total ? " (এখানে ক্লিফহ্যাঙ্গার)" : ""}।${epRules}
 
 উত্তর ঠিক নিচের ফরম্যাটে দেবে, এর আগে-পরে কোনো কথা লিখবে না:
 
@@ -187,10 +204,10 @@
 সংলাপ:
 নাম (মেজাজ): সংলাপ
 
-নিয়ম:
+ফরম্যাটের নিয়ম:
 ১. প্রতিটি সংলাপ নতুন লাইনে, শুরুতে চরিত্রের নাম — চরিত্র তালিকার নামের হুবহু একই বানানে।
 ২. মেজাজ শুধু এগুলোর একটি: স্বাভাবিক, খুশি, উত্তেজিত, অবাক, দুঃখী, রাগী, ভয়, চিন্তিত, ফিসফিস, আবেগী, গম্ভীর, গল্প বলা, ভৌতিক।
-৩. আবেগের শব্দ দরকার হলে সংলাপের ভেতরে তৃতীয় বন্ধনীতে দাও, শুধু এগুলো: [হাসি] [মুচকি] [খিলখিল] [দীর্ঘশ্বাস] [কান্না] [হাঁপ] [কাশি] [চিৎকার] [বিরতি] [লম্বা বিরতি]। অন্য কোনো মঞ্চ-নির্দেশ লিখবে না।
+৩. আবেগের শব্দ সংলাপের ভেতরে তৃতীয় বন্ধনীতে, শুধু এগুলো: [হাসি] [মুচকি] [খিলখিল] [দীর্ঘশ্বাস] [কান্না] [হাঁপ] [কাশি] [চিৎকার] [বিরতি] [লম্বা বিরতি]। অন্য কোনো মঞ্চ-নির্দেশ লিখবে না।
 ৪. দৃশ্য বা পরিবেশের বর্ণনা শুধু "কথক" চরিত্রের সংলাপে।
 ৫. কোনো মার্কডাউন (**, #, -), লাইন নম্বর, ইমোজি, শিরোনাম বা ইংরেজি অনুবাদ দেবে না।
 ৬. সংখ্যা বাংলা অঙ্কে, ভাষা সহজ কথ্য বাংলা, প্রতিটি সংলাপ ১-৩ বাক্যের।
@@ -225,9 +242,10 @@
 
   function parseScript2(raw) {
     const rows = raw.replace(/\r/g, "").split("\n");
-    const cast = new Map(), lines = [], warns = []; let sec = "", last = null;
+    const cast = new Map(), lines = [], warns = []; let sec = "", last = null, summary = "";
     rows.forEach((row0, i) => {
       let row = row0.replace(/[\u200b-\u200d\ufeff]/g, "").replace(/\u00a0/g, " ").replace(/\*\*|__/g, "").replace(/^\s*#+\s*/, "").trim(); if (!row) return;
+      const sm = row.match(/^(পরের পর্বের সারাংশ|এই পর্বের সারাংশ|পর্বের সারাংশ|সারাংশ|summary)\s*[:：]\s*(.+)$/i); if (sm) { summary = sm[2].trim(); return; }
       const addCast = (nm, desc) => { const name = cleanName(nm); if (name && !HEADWORDS.test(name)) cast.set(name, { name, ...parseInfo(desc), desc: desc.trim() }); };
       const hc = row.match(/^(চরিত্র(?:সমূহ|গুলো|গুলি)?(?:\s*তালিকা)?|characters?|cast)\s*(?:[(（][^)）]*[)）])?\s*[:：]?\s*(.*)$/i);
       if (hc) { sec = "cast"; const rest = hc[2].trim(); if (rest) { const m = rest.match(/^(.{1,30}?)\s*[—–-]\s*(.+)$/); if (m) addCast(m[1], m[2]); } return; }
@@ -248,7 +266,7 @@
     const chars = names.map((n) => { const c = cast.get(n) || { name: n }; const narr = /কথক|narrator|বর্ণনা/i.test(n); return { name: n, gender: c.gender || (narr ? "male" : guessGender(n)), age: c.age || guessAge(n), traits: [] }; });
     const voicesIds = chars.length ? castVoices(chars) : [];
     chars.forEach((c, i) => (c.voice = voicesIds[i]));
-    return { chars, lines, warns };
+    return { chars, lines, warns, summary };
   }
 
   function ensurePasteDlg() {
@@ -260,10 +278,17 @@
       <div class="sp-body" id="spAI">
         <label class="sp-l">${T("কী নিয়ে স্ক্রিপ্ট?", "What is it about?")}</label>
         <input id="spTopic" placeholder="${T("যেমন: দুই ভাইবোনের ঈদের কেনাকাটা নিয়ে মজার ঝগড়া", "e.g. two siblings arguing while Eid shopping")}">
-        <label class="sp-l">${T("ধরন", "Type")}</label><div class="as-chips" id="spType"></div>
+        <label class="sp-l">${T("গল্পের ক্যাটাগরি", "Story category")}</label><div class="as-chips" id="spCat"></div>
+        <label class="sp-l">${T("ফরম্যাট", "Format")}</label><div class="as-chips" id="spType"></div>
+        <label class="sp-l">${T("মূল আবেগ", "Main emotion")}</label><div class="as-chips" id="spEmo"></div>
         <div class="sp-two"><div><label class="sp-l">${T("চরিত্র", "Characters")}</label><div class="as-seg sm" id="spN"></div></div>
           <div><label class="sp-l">${T("দৈর্ঘ্য", "Length")}</label><div class="as-seg sm" id="spLen"></div></div></div>
         <label class="sp-tg"><input type="checkbox" id="spNarr"> ${T("কথক (বর্ণনাকারী) রাখুন", "Include a narrator")}</label>
+        <div class="sp-ep"><label class="sp-tg"><input type="checkbox" id="spSeries"> ${T("পর্ব আকারে (সিরিজ)", "As a series (episodes)")}</label>
+          <div class="sp-epb" id="spEpBox"><div class="sp-two"><div><label class="sp-l">${T("মোট পর্ব", "Total episodes")}</label><div class="sp-num"><button data-d="total" data-s="-1">−</button><b id="spTotal"></b><button data-d="total" data-s="1">+</button></div></div>
+            <div><label class="sp-l">${T("এটা কত নম্বর পর্ব", "This episode")}</label><div class="sp-num"><button data-d="ep" data-s="-1">−</button><b id="spEp"></b><button data-d="ep" data-s="1">+</button></div></div></div>
+            <label class="sp-l" id="spPrevL">${T("আগের পর্বের সারাংশ (AI-এর উত্তরের শেষে থাকে)", "Previous episode summary (at the end of the AI's answer)")}</label><textarea id="spPrev" rows="3" placeholder="${T("যেমন: রাফি পুরোনো বাড়িতে একটা রহস্যময় চিঠি পেল…", "e.g. Rafi found a mysterious letter…")}"></textarea>
+            <p class="sp-hint">${T("প্রতিটি পর্বের শেষে ক্লিফহ্যাঙ্গার থাকবে, শেষ পর্বে সমাপ্তি। পেস্ট করলে পরের পর্বের সারাংশ নিজে থেকেই এখানে বসে যাবে।", "Each episode ends on a cliffhanger, the last one resolves. The summary for the next episode fills in automatically when you paste.")}</p></div></div>
         <details class="sp-prompt"><summary>${T("AI-কে যে নির্দেশনা দেওয়া হবে (দেখুন)", "The instructions for the AI (view)")}</summary><pre id="spPrompt"></pre></details>
         <button class="sp-copy" id="spCopy"><svg><use href="#i-clip"/></svg>${T("নির্দেশনা কপি করুন", "Copy instructions")}</button>
         <div class="sp-open"><span>${T("কপি করে খুলুন:", "Copy & open:")}</span><a id="spGPT" target="_blank" rel="noopener">ChatGPT</a><a id="spGem" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini</a><a id="spCl" target="_blank" rel="noopener">Claude</a></div>
@@ -283,6 +308,13 @@
     $("#spClose").onclick = () => d.close(); d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
     const refresh = () => {
       LS.set("promptOpts", pst);
+      $("#spCat").innerHTML = PCATS.map(([k, l]) => `<button type="button" data-k="${k}" class="${k === pst.cat ? "on" : ""}">${l}</button>`).join("");
+      $$("#spCat button").forEach((b) => (b.onclick = () => { pst.cat = b.dataset.k; refresh(); }));
+      $("#spEmo").innerHTML = PEMO.map(([k, l]) => `<button type="button" data-k="${k}" class="${k === pst.emo ? "on" : ""}">${l}</button>`).join("");
+      $$("#spEmo button").forEach((b) => (b.onclick = () => { pst.emo = b.dataset.k; refresh(); }));
+      $("#spSeries").checked = !!pst.series; $("#spEpBox").classList.toggle("hide", !pst.series);
+      $("#spTotal").textContent = bnNum(pst.total); $("#spEp").textContent = bnNum(pst.ep);
+      $("#spPrev").classList.toggle("hide", pst.ep <= 1); $("#spPrevL").classList.toggle("hide", pst.ep <= 1); if ($("#spPrev").value !== pst.prev) $("#spPrev").value = pst.prev;
       $("#spType").innerHTML = PTYPES.map(([k, l]) => `<button type="button" data-k="${k}" class="${k === pst.type ? "on" : ""}">${l}</button>`).join("");
       $$("#spType button").forEach((b) => (b.onclick = () => { pst.type = b.dataset.k; refresh(); }));
       $("#spN").innerHTML = [2, 3, 4, 5].map((n) => `<button type="button" data-n="${n}" class="${n === pst.n ? "on" : ""}">${bnNum(n)}</button>`).join("");
@@ -295,6 +327,9 @@
     };
     $("#spTopic").value = pst.topic; $("#spTopic").oninput = (e) => { pst.topic = e.target.value; refresh(); };
     $("#spNarr").onchange = (e) => { pst.narr = e.target.checked; refresh(); };
+    $("#spSeries").onchange = (e) => { pst.series = e.target.checked; refresh(); };
+    $$(".sp-num button", d).forEach((b) => (b.onclick = () => { const k = b.dataset.d; pst[k] = Math.max(1, Math.min(k === "total" ? 30 : pst.total, pst[k] + +b.dataset.s)); if (pst.ep > pst.total) pst.ep = pst.total; refresh(); }));
+    $("#spPrev").oninput = (e) => { pst.prev = e.target.value; LS.set("promptOpts", pst); $("#spPrompt").textContent = buildPrompt(); };
     const copyP = async () => { try { await navigator.clipboard.writeText(buildPrompt()); toast(T("কপি হয়েছে ✓ — এখন AI-তে পেস্ট করুন", "Copied ✓ — paste it into the AI")); } catch { toast(T("কপি হলো না — নির্দেশনা খুলে হাতে কপি করুন", "Copy failed — open the instructions and copy by hand")); $(".sp-prompt", d).open = true; } };
     $("#spCopy").onclick = copyP; ["#spGPT", "#spGem", "#spCl"].forEach((s) => ($(s).onclick = () => { copyP(); setTimeout(() => showT("paste"), 400); }));
     $("#spGo").onclick = () => showT("paste");
@@ -318,6 +353,7 @@
       const map = {}; parsed.chars.forEach((c) => { let x = keepChars.find((k) => k.name === c.name); if (!x) { x = { id: muid(), name: c.name, voice: c.voice, mood: /কথক|narrator/i.test(c.name) ? "story" : "natural", energy: 2 }; keepChars.push(x); } map[c.name] = x.id; });
       const nl = parsed.lines.map((l) => ({ id: muid(), c: map[l.name], text: l.text, mood: l.mood || "" }));
       md.chars = keepChars; md.lines = pReplace ? nl : md.lines.filter((l) => l.text.trim()).concat(nl); mSel = md.chars[0].id;
+      if (parsed.summary && pst.series) { pst.prev = parsed.summary; if (pst.ep < pst.total) pst.ep++; LS.set("promptOpts", pst); }
       msave(); renderMulti(); voices(); d.close(); toast(T(`✓ ${bnNum(nl.length)}টি সংলাপ বসানো হলো`, `✓ ${nl.length} lines inserted`));
     };
     d.addEventListener("kontho-open", () => { refresh(); showT(md.lines.some((l) => l.text.trim()) ? "paste" : pTab); $$(".sp-mode button", d).forEach((x) => x.classList.toggle("on", (x.dataset.r === "1") === pReplace)); detect(); });
