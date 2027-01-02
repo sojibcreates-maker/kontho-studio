@@ -90,7 +90,7 @@
     const choose = () => { if (mode === "multi") { const c = mchar(mSel); if (c) { c.voice = v.id; msave(); renderMulti(); voices(); } } else { pickVoice(v.id); sync(); } };
     el.onclick = (e) => { if (e.target.closest("button")) return; choose(); };
     el.onkeydown = (e) => { if (e.key === "Enter") choose(); };
-    $(".pl", el).onclick = (e) => { e.stopPropagation(); previewVoice(v, e.currentTarget); };
+    $(".pl", el).dataset.pv = v.id; $(".pl", el).onclick = (e) => { e.stopPropagation(); previewVoice(v, e.currentTarget); };
     $(".star", el).onclick = (e) => { e.stopPropagation(); favs.has(v.id) ? favs.delete(v.id) : favs.add(v.id); LS.set("favs", [...favs]); voices(); };
     return el;
   }
@@ -524,15 +524,17 @@
 /* Pre-made voice demos (public/demos/*.mp3, list in demos/index.json): anyone can listen without a key. */
 (function () {
   let DEMOS = new Set(); const ready = fetch("/demos/index.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : [])).then((a) => (DEMOS = new Set(a))).catch(() => {});
-  let aud = null, curBtn = null;
+  let aud = null, curBtn = null, playing = "";
   const setI = (b, i) => { if (b) b.innerHTML = `<svg><use href="#i-${i}"/></svg>`; };
+  const paintAll = () => document.querySelectorAll("[data-pv]").forEach((b) => { const on = b.dataset.pv === playing; if (on !== (b.dataset.on === "1")) { b.dataset.on = on ? "1" : ""; setI(b, on ? "pause" : "play"); } });
+  new MutationObserver(() => { if (playing) paintAll(); }).observe(document.documentElement, { childList: true, subtree: true });
   function playFile(name, btn, onProg) {
     if (aud && aud.dataset.n === name && !aud.paused) { aud.pause(); return true; }
     if (aud) aud.pause(); if (curBtn && curBtn !== btn) setI(curBtn, "play");
     try { window.previewAudio?.pause?.(); } catch {}
     aud = new Audio(`/demos/${name}.mp3?v=2`); aud.dataset.n = name; curBtn = btn;
-    aud.onplay = () => { setI(btn, "pause"); if (onProg) { const f = () => { onProg(aud.currentTime / (aud.duration || 1)); if (!aud.paused) requestAnimationFrame(f); }; f(); } };
-    aud.onpause = aud.onended = () => setI(btn, "play");
+    aud.onplay = () => { playing = name; paintAll(); setI(btn, "pause"); if (onProg) { const f = () => { onProg(aud.currentTime / (aud.duration || 1)); if (!aud.paused) requestAnimationFrame(f); }; f(); } };
+    aud.onpause = aud.onended = () => { if (playing === name) playing = ""; paintAll(); setI(btn, "play"); };
     aud.play().catch(() => setI(btn, "play")); return true;
   }
   const _pv = previewVoice;

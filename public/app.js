@@ -115,7 +115,7 @@ function voiceCard(v, opts = {}) {
     pickVoice(v.id);
   });
   $(".st", el).onclick = () => { favs.has(v.id) ? favs.delete(v.id) : favs.add(v.id); LS.set("favs", [...favs]); renderVoices(); renderInspector(); };
-  $(".pb", el).onclick = (e) => previewVoice(v, e.currentTarget);
+  $(".pb", el).dataset.pv = v.id; $(".pb", el).onclick = (e) => { e.stopPropagation(); previewVoice(v, e.currentTarget); };
   return el;
 }
 const voiceRow = (v, i, opts) => voiceCard(v, opts || {});

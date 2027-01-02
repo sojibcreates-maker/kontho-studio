@@ -70,7 +70,7 @@ function renderHome() {
     const x = voiceById(id); const el = document.createElement("div"); el.className = "card hv";
     el.innerHTML = `<img src="${avatarURL(x.id, x.g)}" alt=""><b></b><small></small><button class="pb" aria-label="play"><svg><use href="#i-play"/></svg></button>`;
     $("b", el).textContent = vName(x); $("small", el).textContent = vTrait(x);
-    $(".pb", el).onclick = (e) => { e.stopPropagation(); previewVoice(x, e.currentTarget); };
+    $(".pb", el).dataset.pv = x.id; $(".pb", el).onclick = (e) => { e.stopPropagation(); previewVoice(x, e.currentTarget); };
     el.onclick = () => { pickVoice(x.id); renderHome(); };
     hv.appendChild(el);
   });
