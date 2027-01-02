@@ -195,7 +195,7 @@ function renderMoods() {
     b.onclick = () => { selMood = id; LS.set("mood", id); renderMoods(); renderInspector(); };
     box.appendChild(b);
   });
-  const mm = $("#moreMoods"); if (mm) mm.textContent = list.length < MOODS.length ? T(`＋ আরো ${bnNum(MOODS.length - 8)}টি ধরন`, `＋ ${MOODS.length - 8} more styles`) : T("কম দেখান", "Show less");
+  const mm = $("#moreMoods"); if (mm) mm.textContent = list.length < MOODS.length ? T(`+ আরো ${bnNum(MOODS.length - 8)}টি ধরন`, `+ ${MOODS.length - 8} more styles`) : T("কম দেখান", "Show less");
 }
 const PACE = [["খুব ধীর", "Very slow", "speaking very slowly"], ["ধীর", "Slow", "speaking slowly"], ["স্বাভাবিক", "Normal", ""], ["দ্রুত", "Fast", "speaking fast"], ["খুব দ্রুত", "Very fast", "speaking rapidly"]];
 const PITCH = [["খুব নিচু", "Very low", "very low, deep pitch"], ["নিচু", "Low", "low pitch"], ["স্বাভাবিক", "Normal", ""], ["উঁচু", "High", "higher pitch"], ["খুব উঁচু", "Very high", "very high pitch"]];
@@ -230,7 +230,7 @@ function renderTagbar() {
     bar.appendChild(b);
   });
   const m = document.createElement("button"); m.type = "button"; m.className = "more";
-  m.textContent = tagsOpen ? T("কম", "Less") : T(`＋ আরো ${bnNum(TAGS.length - 6)}`, `＋ ${TAGS.length - 6} more`);
+  m.textContent = tagsOpen ? T("কম", "Less") : T(`+ আরো ${bnNum(TAGS.length - 6)}`, `+ ${TAGS.length - 6} more`);
   m.onclick = () => { tagsOpen = !tagsOpen; renderTagbar(); }; bar.appendChild(m);
 }
 function insertAtCursor(ta, s) {
@@ -760,7 +760,7 @@ function renderLines() {
     ll.appendChild(el);
   });
   const row = $("#addLineRow"); row.innerHTML = "";
-  script.chars.forEach((c) => { const b = document.createElement("button"); b.textContent = "＋ " + c.name; b.onclick = () => { script.lines.push({ id: uid(), c: c.id, text: "", style: "" }); saveScript(); renderLines(); $("#lineList .line:last-child textarea").focus(); }; row.appendChild(b); });
+  script.chars.forEach((c) => { const b = document.createElement("button"); b.textContent = "+ " + c.name; b.onclick = () => { script.lines.push({ id: uid(), c: c.id, text: "", style: "" }); saveScript(); renderLines(); $("#lineList .line:last-child textarea").focus(); }; row.appendChild(b); });
   stats();
 }
 function stats() {
@@ -990,7 +990,7 @@ async function searchLibrary(more = false) {
       if (!v.id) return;
       const addToMine = () => { const cv = customVoices(); if (!cv.find((c) => c.id === v.id)) { cv.push(v); LS.set("customVoices", cv); } renderVoices(); renderDesign(); renderScript(); };
       const row = voiceRow(v, i, { noSelect: true, onPick: () => { addToMine(); pickVoice(v.id); showTab("studio"); } });
-      const add = document.createElement("button"); add.textContent = "＋"; add.className = "x"; add.title = T("আমার কণ্ঠে যোগ", "Add to my voices");
+      const add = document.createElement("button"); add.textContent = "+"; add.className = "x"; add.title = T("আমার কণ্ঠে যোগ", "Add to my voices");
       add.onclick = () => { addToMine(); toast(T("যোগ হয়েছে", "Added")); };
       row.appendChild(add); $("#libList").appendChild(row);
     });

@@ -147,7 +147,8 @@
 
     <!-- ================= STUDIO ================= -->
     <section id="tab-studio" class="tab">
-      <div class="studio">
+      <div id="cstudio" class="cs"></div>
+      <div class="studio hide" id="legacyStudio">
         <div class="editor-col">
           <div class="seg only-m-flex" id="modeSegM"><button class="on" data-i="one">একক কণ্ঠ</button><button data-goto="script" data-i="t_script">মাল্টি-চরিত্র</button></div>
           <button class="voice-now only-m-flex" id="voiceNowM"></button>
@@ -220,7 +221,7 @@
         <span class="muted small push" id="scriptStats"></span>
       </div>
       <div class="card pad">
-        <div class="sh"><span data-i="chars">চরিত্র</span><button id="addChar" class="link">＋ <span data-i="newchar">নতুন চরিত্র</span></button></div>
+        <div class="sh"><span data-i="chars">চরিত্র</span><button id="addChar" class="link">+ <span data-i="newchar">নতুন চরিত্র</span></button></div>
         <div id="charList" class="charlist"></div>
       </div>
       <div class="card pad">
@@ -356,7 +357,7 @@
           <p class="muted" data-i="dict_p">যে শব্দ ভুল উচ্চারণ হয়, তার বদলে কী পড়বে লিখুন। স্টুডিও আর মাল্টি-চরিত্র দুই জায়গাতেই কাজ করে।</p>
           <div class="dicthead"><span data-i="word">শব্দ</span><span data-i="readas">যেভাবে পড়বে</span><span></span></div>
           <div id="dictList"></div>
-          <button id="dictAdd" class="btn-ghost">＋ <span data-i="addword">শব্দ যোগ</span></button>
+          <button id="dictAdd" class="btn-ghost">+ <span data-i="addword">শব্দ যোগ</span></button>
         </div>
       </div>
     </section>
@@ -484,5 +485,6 @@
 <script src="/avatar.js" defer></script>
 <script src="/app.js" defer></script>
 <script src="/v3.js" defer></script>
+<script src="/studio-c.js" defer></script>
 </body>
 </html>

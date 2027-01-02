@@ -454,7 +454,7 @@ function renderProviders() {
   const list = Array.isArray(s.custom) ? s.custom : [];
   const wrap = document.createElement("div"); wrap.className = "provform";
   wrap.innerHTML = `<p class="muted small">${T("যেকোনো OpenAI-ধরনের /audio/speech API — যেমন OpenAI, Groq, Together, OpenRouter, নিজের সার্ভার (Kokoro, Piper, XTTS ইত্যাদি)। Base URL শেষে /v1 পর্যন্ত দিন।", "Any OpenAI-style /audio/speech API — OpenAI, Groq, Together, your own server (Kokoro, Piper, XTTS…). Base URL up to /v1.")}</p><div class="cxlist"></div>
-    <details class="cxadd"><summary class="btn-ghost sm">＋ ${T("নতুন কাস্টম API", "Add custom API")}</summary>
+    <details class="cxadd"><summary class="btn-ghost sm">+ ${T("নতুন কাস্টম API", "Add custom API")}</summary>
     <div class="grid2"><label class="fld"><span>${T("নাম", "Name")}</span><input class="px-cn" placeholder="OpenAI"></label>
     <label class="fld"><span>Base URL</span><input class="px-cb" placeholder="https://api.openai.com/v1"></label>
     <label class="fld"><span>API key</span><input class="px-ck" type="password" autocomplete="off" placeholder="${T("না লাগলে খালি রাখুন", "Leave empty if none")}"></label>
