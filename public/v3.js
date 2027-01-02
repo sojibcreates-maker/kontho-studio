@@ -399,8 +399,11 @@ function autoExtVoice(gid) {
   for (const p of ["cartesia", "elevenlabs"]) { const st = s[p]; if (st?.key && Array.isArray(st.voices)) for (const v of st.voices) if (v && v.id) pool.push({ id: `${PROV_INFO[p].tag}:${v.id}`, name: v.name, g: normGender(v.g), bn: /^(bn|bengali)/i.test(v.lang || ""), p }); }
   if (!pool.length) { const cx = extVoiceList().filter((v) => /^cx:/.test(v.id)); if (cx.length) return cx[0]; return null; }
   const first = pool[0].p; pool = pool.filter((v) => v.p === first);
-  const bn = pool.filter((v) => v.bn); if (bn.length) pool = bn;
-  const same = pool.filter((v) => v.g === g); if (same.length) pool = same;
+  // Sonic/Eleven models speak Bangla with any voice, so use every voice of the right gender (Bangla-tagged first)
+  // rather than only the few Bangla-tagged ones — otherwise every character ends up with the same voice.
+  const rank = (v) => (v.g === g ? 0 : v.g === "neutral" ? 2 : 4) + (v.bn ? 0 : 1);
+  pool = pool.filter((v) => !g || v.g === g || v.g === "neutral").sort((a, b) => rank(a) - rank(b));
+  if (!pool.length) pool = [first].length ? (provState()[first].voices || []).map((v) => ({ id: `${PROV_INFO[first].tag}:${v.id}` })) : pool;
   const order = VOICES.filter((v) => v.g === gv.g).map((v) => v.id); const i = Math.max(0, order.indexOf(gid));
   return pool[i % pool.length];
 }
