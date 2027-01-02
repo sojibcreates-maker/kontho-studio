@@ -376,3 +376,5 @@ dialog form{max-height:92vh;overflow:auto}
 @media (max-width:860px){.side:not(.open){box-shadow:none}.top .badge{max-width:92px;overflow:hidden;text-overflow:ellipsis}}
 @media (max-width:420px){.top .badge{display:none}}
 @media (max-width:860px){.genbar{bottom:88px}}
+.foot{z-index:0}@media (max-width:860px){.foot{padding-bottom:190px}body[data-tab=studio] .foot,body[data-tab=script] .foot{display:none}}
+@media (max-width:860px){.content{padding-bottom:190px}}
