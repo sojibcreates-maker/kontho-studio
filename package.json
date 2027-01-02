@@ -1,1 +1,1 @@
-{"name":"kontho-studio","private":true,"type":"module","scripts":{"dev":"wrangler pages dev","deploy":"wrangler pages deploy"},"devDependencies":{"wrangler":"^4"}}
+{"name":"kontho-studio","private":true,"type":"module","scripts":{"build":"node scripts/build-worker.mjs","dev":"node scripts/build-worker.mjs && wrangler dev -c wrangler.worker.toml","deploy":"node scripts/build-worker.mjs && wrangler deploy -c wrangler.worker.toml","dev:pages":"wrangler pages dev"},"devDependencies":{"wrangler":"^4"}}

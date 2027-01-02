@@ -1,4 +1,4 @@
-import { json, pickKey, gemini, findAudio, errMsg, MODELS } from "../../lib/gemini.js";
+import { json, pickKey, gemini, findAudio, geminiError, guardSiteKey, MODELS } from "../../lib/gemini.js";
 
 // POST /api/tts
 // Single voice: { text, voice, style, model }
@@ -7,6 +7,7 @@ import { json, pickKey, gemini, findAudio, errMsg, MODELS } from "../../lib/gemi
 export async function onRequestPost({ request, env }) {
   const k = pickKey(request, env);
   if (!k) return json({ error: "NO_KEY", message: "Add your free Gemini API key first." }, 401);
+  const blocked = guardSiteKey(request, k); if (blocked) return blocked;
 
   let p;
   try { p = await request.json(); } catch { return json({ error: "BAD_JSON" }, 400); }
@@ -20,7 +21,7 @@ export async function onRequestPost({ request, env }) {
     content = p.turns.map((t) => ({
       type: "text",
       text: String(t.text),
-      annotations: [{ type: "speech_metadata", speaker: String(t.speaker), ...(t.style ? { style: String(t.style) } : {}) }],
+      annotations: [{ type: "speech_metadata", speaker: String(t.speaker).slice(0, 60), ...(t.style ? { style: String(t.style).slice(0, 400) } : {}) }],
     }));
     speech_config = { speakers: (p.speakers || []).slice(0, 2).map((s) => ({ speaker: String(s.speaker), voice: String(s.voice) })) };
   } else {
@@ -44,8 +45,8 @@ export async function onRequestPost({ request, env }) {
       generation_config: { speech_config },
     }),
   });
-  if (!r.ok) return json({ error: "GEMINI", status: r.status, message: errMsg(r.body) }, r.status === 429 ? 429 : 502);
+  if (!r.ok) return geminiError(r);
   const audio = findAudio(r.body);
   if (!audio) return json({ error: "NO_AUDIO", message: "Gemini returned no audio. Try again." }, 502);
-  return json({ audio, sampleRate: 24000, model, ownKey: k.own });
+  return json({ audio: audio.data, sampleRate: audio.sampleRate || 24000, mime: audio.mime || "audio/l16", model, ownKey: k.own });
 }

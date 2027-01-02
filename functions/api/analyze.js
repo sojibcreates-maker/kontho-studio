@@ -1,4 +1,4 @@
-import { json, pickKey, gemini, errMsg } from "../../lib/gemini.js";
+import { json, pickKey, gemini, errMsg, geminiError, guardSiteKey } from "../../lib/gemini.js";
 
 // POST /api/analyze { text } -> AI detects characters and splits a free-form script/story into speaker lines.
 const TRAITS = ["Bright", "Upbeat", "Informative", "Firm", "Excitable", "Youthful", "Breezy", "Easy-going", "Breathy", "Clear", "Smooth", "Gravelly", "Soft", "Even", "Mature", "Forward", "Friendly", "Casual", "Gentle", "Lively", "Knowledgeable", "Warm"];
@@ -19,10 +19,11 @@ SCRIPT:
 export async function onRequestPost({ request, env }) {
   const k = pickKey(request, env);
   if (!k) return json({ error: "NO_KEY", message: "Add your free Gemini API key first." }, 401);
+  const blocked = guardSiteKey(request, k); if (blocked) return blocked;
   const p = await request.json().catch(() => ({}));
   const text = String(p.text || "").trim();
   if (text.length < 10) return json({ error: "EMPTY", message: "Paste a script first." }, 400);
-  if (text.length > 30000) return json({ error: "TOO_LONG", message: "Max 30,000 characters at a time." }, 413);
+  if (text.length > 12000) return json({ error: "TOO_LONG", message: "Max 12,000 characters at a time. Split the script into parts." }, 413);
   let last = "";
   for (const model of MODELS) {
     const r = await gemini(`/models/${model}:generateContent`, k.key, {
@@ -32,13 +33,13 @@ export async function onRequestPost({ request, env }) {
         generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
       }),
     });
-    if (!r.ok) { last = errMsg(r.body); if (r.status === 404 || r.status === 400) continue; return json({ error: "GEMINI", message: last }, 502); }
+    if (!r.ok) { last = errMsg(r.body); if (r.status === 404) continue; return geminiError(r); }
     const out = (r.body.candidates?.[0]?.content?.parts || []).map((x) => x.text || "").join("");
     try {
       const data = JSON.parse(out.replace(/^```json\s*|```$/g, ""));
       if (!Array.isArray(data.characters) || !Array.isArray(data.lines)) throw new Error("shape");
       return json({ ...data, model });
-    } catch { last = "AI returned an unreadable answer"; }
+    } catch { return json({ error: "BAD_AI_ANSWER", message: "AI returned an unreadable answer. Try the simple parse instead." }, 502); }
   }
   return json({ error: "GEMINI", message: last || "AI analysis failed" }, 502);
 }

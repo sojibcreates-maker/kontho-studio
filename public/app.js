@@ -5,28 +5,35 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const SR = 24000;
 const LS = {
   get(k, d) { try { const v = localStorage.getItem("kontho:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { localStorage.setItem("kontho:" + k, JSON.stringify(v)); },
+  // Returns false instead of throwing when storage is full/blocked, so a quota
+  // failure never breaks typing, saving a draft, or a finished generation.
+  set(k, v) { try { localStorage.setItem("kontho:" + k, JSON.stringify(v)); return true; } catch { return false; } },
 };
+// Escape anything user/AI/imported before it goes near innerHTML (the API key lives
+// in localStorage, so an XSS here would steal it). Prefer textContent where possible.
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const cacheSet = (m,k,v,max=300) => { m.set(k,v); while(m.size>max) m.delete(m.keys().next().value); };
+const hashStr = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 
 /* ---------------- i18n ---------------- */
 const EN = {
   brand: "Kontho Studio", t_studio: "Studio", t_script: "Multi-character", t_design: "Voice design", t_library: "Library", t_history: "History", t_settings: "Settings",
   studio_h: "Type it. Hear it.", sample: "Sample text…", s_story: "Story", s_news: "News", s_ad: "Advert", s_lesson: "Lesson", s_waz: "Islamic talk", clear: "Clear",
   ph_txt: "Type or paste here… long text is fine, we split it automatically.", mood: "Reading style", ph_style: "Your own direction (e.g. whispering, mysterious)",
-  pace: "Pace", pitch: "Pitch", energy: "Energy", model: "Model", speedExport: "Export speed", vol: "Volume", trim: "Trim silence", norm: "Normalize volume", usedict: "Use pronunciation dictionary",
+  pace: "Pace", pitch: "Pitch", energy: "Energy", finehint: "Pace/pitch/energy are directions to the AI — they colour the voice but are not exact controls. For a guaranteed speed change use Export speed.", model: "Model", speedExport: "Export speed", vol: "Volume", trim: "Trim silence", norm: "Normalize volume", usedict: "Use pronunciation dictionary",
   gen: "Make voice", stop: "Stop", voices: "Voices", ph_vsearch: "Search name or trait…", f_all: "All", f_female: "Female", f_male: "Male", f_fav: "★ Favourites", f_custom: "My voices",
   previewNote: "▶ makes a sample once, then it's saved for next time.",
-  script_h: "One script, unlimited characters", paste: "Paste script", export: "Export", import: "Import", clearall: "Clear all", chars: "Characters", newchar: "New character", lines: "Lines",
+  script_h: "One script, many characters", paste: "Paste script", export: "Export", import: "Import", clearall: "Clear all", chars: "Characters", newchar: "New character", lines: "Lines",
   gap: "Pause between lines", parallel: "Lines at once", genscene: "Make the whole scene",
   design_h: "Describe it, get a brand-new voice", design_p: "Describe age, timbre, accent and mood. The voice is saved to your Gemini project and works in Studio and Multi-character.",
   vname: "Voice name", vdesc: "Description", vgender: "Gender", vlang: "Language", vbase: "Base voice (remix)", create: "Create voice", myvoices: "My voices",
   lib_h: "Extended voice library", lib_p: "Hundreds of Google voices. Filter by language, gender and type; add the ones you like.", search: "Search", more: "More",
-  hist_h: "Your clips — saved in this browser, never expire", conv_h: "Video to audio, format change, trim", conv_p: "Everything runs in your browser; nothing is uploaded.",
+  hist_h: "Your clips — saved in this browser", conv_h: "Video to audio, format change, trim", conv_p: "Everything runs in your browser; nothing is uploaded.",
   drop: "Drop a file or tap here (MP4, MOV, WebM, MKV, MP3, M4A, WAV, OGG)", cstart: "Start (s)", cend: "End (s)", cfmt: "Format", cbr: "Quality (kbps)", cch: "Channels", convert: "Convert",
-  key_h: "Your own free Gemini key — unlimited", k1: "Open aistudio.google.com/apikey (sign in with Google)", k2: "Press “Create API key” and copy it", k3: "Paste below and press “Save & test”",
-  savetest: "Save & test", delkey: "Delete key", keyNote: "The key stays in your browser. It goes straight to Google with each request; our server stores nothing.",
+  key_h: "Your own free Gemini key", k1: "Open aistudio.google.com/apikey (sign in with Google)", k2: "Press “Create API key” and copy it", k3: "Paste below and press “Save & test”",
+  savetest: "Save & test", delkey: "Delete key", keyNote: "The key is saved in your browser. Each request sends it through this site's server to Google; the server never stores or logs it. Usage follows Google's free quota.",
   dict_h: "Pronunciation dictionary", dict_p: "Write what to read instead of a word that comes out wrong. e.g. AI → এআই", addword: "Add word",
-  bg_h: "Background music", bg_p: "Add a music file; it's mixed under the voice on export.", bgvol: "Music volume", bgon: "Add music",
+  bg_h: "Background music", bgchoose: "Choose music file", nofile: "No file chosen", bg_p: "Add a music file; it's mixed under the voice on export.", bgvol: "Music volume", bgon: "Add music",
   aipaste: "Arrange script with AI", g_title: "How to write so AI detects it best", g1a: "One line per speech.", g1b: "Press Enter when a speaker finishes.", g2a: "Say who speaks.", g2b: "“Rafi said”, “Mother said” — or best: “Rafi: …”", g3a: "Introduce characters.", g3b: "Mention age and gender the first time: “70-year-old grandpa”, “little girl Mim”.", g4a: "Mood in brackets.", g4b: "“Rafi (angry): …”, “Mother (whispering): …”", g5a: "Keep narration separate.", g5b: "Text outside dialogue is read by the narrator (কথক).", g6a: "Sounds and pauses.", g6b: "Use <laugh>, <sigh>, <short pause>.", g_best: "Most accurate format:", g_example: "Insert example", g_prompt: "Copy prompt for ChatGPT/Gemini", g_prompt_p: "Copy the prompt into ChatGPT or Gemini with your story topic — it writes the script in exactly this format. Then paste it here.", aidetect: "Detect characters with AI", use: "Read as “Name: line”",
   g_make: "Create", g_voice: "Voices", g_tools: "Tools", g_mine: "Mine", new: "New", t_voices: "Voice hub", t_dict: "Pronunciation", one: "Single voice", voice: "Voice", allvoices: "All voices →", ownstyle: "Own direction", fine: "Fine-tune", reset: "Reset", output: "Output",
   seg_builtin: "Studio voices", seg_mine: "My voices", seg_lib: "Google library", alllang: "All languages", b_script: "Script", b_voices: "Voices", b_more: "More", word: "Word", readas: "Read as", appear: "Look & language", theme: "Dark / Light", scripthint: "Only changed lines are re-made", ph_hsearch: "Search history…", t_convert: "Video → Audio",
@@ -47,7 +54,7 @@ function applyLang() {
     el.placeholder = lang === "en" ? (EN[k] || BN["ph:" + k]) : BN["ph:" + k];
   });
   $("#langBtn").textContent = lang === "en" ? "বাং" : "EN";
-  renderMoods(); renderVoices(); updateSliders(); renderCounter();
+  renderMoods(); renderVoices(); updateSliders(); renderCounter(); refreshKeyBadge();
 }
 const T = (bn, en) => (lang === "en" ? en : bn);
 const bnNum = (n) => (lang === "en" ? String(n) : String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]));
@@ -69,7 +76,18 @@ const VOICES = [
   ["Sadaltager", "হাবিব", "Habib", "m", "জ্ঞানী", "Knowledgeable"],
 ].map(([id, bn, en, g, tb, te]) => ({ id, bn, en, g: g === "f" ? "female" : "male", tb, te, builtin: true }));
 const COLORS = ["#f5b63c", "#ff7a59", "#7ad3ff", "#b794f6", "#3ecf8e", "#f687b3", "#fbd38d", "#90cdf4"];
-const allVoices = () => [...VOICES, ...LS.get("customVoices", [])];
+const normGender = (g) => { g = String(g || "").toLowerCase(); return g.startsWith("f") ? "female" : g.startsWith("m") ? "male" : "neutral"; };
+// Custom voices come from localStorage / the library API: never trust their shape.
+// Samples are NOT kept here (IndexedDB previews store) — base64 in localStorage blew the quota.
+function customVoices() {
+  const raw = LS.get("customVoices", []);
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((v) => v && typeof v.id === "string" && v.id).map((v) => ({
+    id: v.id, name: String(v.name || v.id).slice(0, 80), g: normGender(v.g ?? v.gender),
+    desc: String(v.desc || "").slice(0, 120), builtin: false,
+  }));
+}
+const allVoices = () => [...VOICES, ...customVoices()];
 const voiceById = (id) => allVoices().find((v) => v.id === id) || VOICES[13];
 const vName = (v) => (v.builtin ? (lang === "en" ? v.en : v.bn) : v.name);
 const vTrait = (v) => (v.builtin ? (lang === "en" ? v.te : v.tb) : v.desc || T("আমার কণ্ঠ", "My voice"));
@@ -123,7 +141,7 @@ function renderVoices() {
     const grid = document.createElement("div"); grid.className = "vgrid"; gi.forEach((v) => grid.appendChild(voiceCard(v))); list.appendChild(grid);
   }
   if (!items.length) list.innerHTML = `<div class="empty">${hubSeg === "custom" ? T("এখনো নিজের কণ্ঠ নেই — ভয়েস ডিজাইনে তৈরি করুন বা Google লাইব্রেরি থেকে যোগ করুন।", "No voices yet — create one in Voice design or add from the Google library.") : T("কিছু পাওয়া যায়নি", "Nothing found")}</div>`;
-  const mc = $("#myCount"); if (mc) mc.textContent = bnNum(LS.get("customVoices", []).length);
+  const mc = $("#myCount"); if (mc) mc.textContent = bnNum(customVoices().length);
 }
 function voiceNowHTML(v) {
   return `<img class="av" src="${avatarURL(v.id, v.g)}" alt=""><div class="nm"><b></b><small></small></div><span class="pb"><svg><use href="#i-play"/></svg></span>`;
@@ -240,25 +258,68 @@ const getKey = () => LS.get("key", "");
 async function api(path, opts = {}, tries = 3) {
   const headers = { "content-type": "application/json", ...(opts.headers || {}) };
   const k = getKey(); if (k) headers["x-user-key"] = k;
+  // Retry ONLY what can succeed on a second try: 429 (quota), network failure, timeout.
+  // A bad key/voice/model (4xx) fails identically every time — surface it at once.
   for (let i = 0; i < tries; i++) {
-    const r = await fetch(path, { ...opts, headers, signal: opts.signal });
+    let r;
+    try {
+      const timeout = AbortSignal.timeout(90000);
+      const signal = opts.signal && AbortSignal.any ? AbortSignal.any([opts.signal, timeout]) : (opts.signal || timeout);
+      r = await fetch(path, { ...opts, headers, signal });
+    } catch (e) {
+      if (opts.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+      if (i < tries - 1) { await sleep(1200 * (i + 1) ** 2, opts.signal); continue; }
+      throw new Error(T("নেটওয়ার্কে সমস্যা — আবার চেষ্টা করুন", "Network problem — please try again"));
+    }
     const body = await r.json().catch(() => ({}));
     if (r.ok) return body;
-    if (r.status === 401) { toast(T("আগে সেটিংসে আপনার ফ্রি Gemini key বসান", "Add your free Gemini key in Settings first")); showTab("settings"); throw new Error("NO_KEY"); }
-    if ((r.status === 429 || r.status >= 500) && i < tries - 1) { await sleep(1500 * (i + 1) ** 2, opts.signal); continue; }
+    if (body.error === "NO_KEY" || (r.status === 401 && body.error !== "BAD_KEY")) {
+      toast(T("আগে সেটিংসে আপনার ফ্রি Gemini key বসান", "Add your free Gemini key in Settings first")); showTab("settings"); throw new Error("NO_KEY");
+    }
+    if (body.error === "BAD_KEY" || r.status === 401 || r.status === 403) {
+      toast(T("Gemini key টা গ্রহণ করেনি — সেটিংসে key টা যাচাই করুন", "Gemini rejected this key — check it in Settings"), 6000); showTab("settings"); throw new Error("BAD_KEY");
+    }
+    if ((r.status === 429 || r.status === 504) && i < tries - 1) { await sleep(1500 * (i + 1) ** 2, opts.signal); continue; }
+    if (r.status === 429) throw new Error(T("Google-এর সীমা শেষ (quota) — কিছুক্ষণ পরে আবার চেষ্টা করুন", "Google quota reached — wait a bit and try again") + (body.message ? " (" + body.message + ")" : ""));
     throw new Error(body.message || body.error || "HTTP " + r.status);
   }
 }
 const sleep = (ms, signal) => new Promise((res, rej) => { const t = setTimeout(res, ms); signal?.addEventListener("abort", () => { clearTimeout(t); rej(new DOMException("Aborted", "AbortError")); }); });
 async function synth({ text, voice, style, model, signal }) {
   const r = await api("/api/tts", { method: "POST", body: JSON.stringify({ text, voice, style, model }), signal });
-  return b64ToFloat(r.audio);
+  return audioFromResponse(r);
+}
+// Gemini's exact audio shape is untested: accept raw PCM (l16) at the stated rate,
+// or a wrapped WAV/MP3 which the browser decodes. Always return mono Float32 @ SR.
+async function audioFromResponse(r) {
+  const mime = String(r.mime || "");
+  if (/wav|mpeg|mp3|ogg|webm/.test(mime)) {
+    const bin = b64ToBytes(r.audio);
+    const buf = await decodeFile(new Blob([bin], { type: mime.split(";")[0] }));
+    return resampleMono(buf, SR);
+  }
+  const x = b64ToFloat(r.audio);
+  const rate = Number(r.sampleRate) || SR;
+  return rate === SR ? x : resampleLinear(x, rate, SR);
+}
+function resampleLinear(x, from, to) {
+  if (!x.length || from === to) return x;
+  const n = Math.max(1, Math.round((x.length * to) / from)), out = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const p = (i * from) / to, a = Math.floor(p), b = Math.min(x.length - 1, a + 1); out[i] = x[a] + (x[b] - x[a]) * (p - a); }
+  return out;
 }
 
 /* ---------------- audio utils ---------------- */
+function b64ToBytes(b64) {
+  let s = String(b64 || "").replace(/-/g, "+").replace(/_/g, "/").replace(/\s/g, "");
+  while (s.length % 4) s += "=";
+  const bin = atob(s); const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
 function b64ToFloat(b64) {
-  const bin = atob(b64); const n = bin.length >> 1; const out = new Float32Array(n);
-  for (let i = 0; i < n; i++) { let s = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (s >= 32768) s -= 65536; out[i] = s / 32768; }
+  const bytes = b64ToBytes(b64); const n = bytes.length >> 1; const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let s = bytes[2 * i] | (bytes[2 * i + 1] << 8); if (s >= 32768) s -= 65536; out[i] = s / 32768; }
   return out;
 }
 function concat(parts) { const len = parts.reduce((n, p) => n + p.length, 0); const o = new Float32Array(len); let off = 0; for (const p of parts) { o.set(p, off); off += p.length; } return o; }
@@ -271,8 +332,10 @@ function normalize(x, peak = 0.95) { let m = 0; for (const v of x) m = Math.max(
 function gain(x, g) { if (g === 1) return x; return x.map((v) => Math.max(-1, Math.min(1, v * g))); }
 // WSOLA time-stretch: changes speed without changing pitch.
 function timeStretch(x, rate) {
-  if (Math.abs(rate - 1) < 0.01) return x;
+  if (Math.abs(rate - 1) < 0.01 || !x.length) return x;
   const N = 1024, Hs = N / 2, Ha = Math.round(Hs * rate), tol = 256;
+  // Very short clips: pad with silence so at least one full window runs (was: pure silence out).
+  if (x.length < N + tol + Ha) { const p = new Float32Array(N + tol + Ha); p.set(x); x = p; }
   const win = new Float32Array(N).map((_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N - 1)));
   const outLen = Math.ceil(x.length / rate) + N; const y = new Float32Array(outLen); const w = new Float32Array(outLen);
   let prev = 0, outPos = 0;
@@ -291,7 +354,10 @@ function timeStretch(x, rate) {
     prev = s;
   }
   for (let i = 0; i < outLen; i++) if (w[i] > 1e-3) y[i] /= w[i];
-  return y.slice(0, Math.ceil(x.length / rate));
+  // Keep the final partial window instead of truncating the tail.
+  let end = Math.min(outLen, Math.ceil(x.length / rate) + Hs);
+  while (end > 0 && w[end - 1] <= 1e-3) end--;
+  return y.slice(0, Math.max(1, end));
 }
 function encodeWAV(x, sr = SR, ch = 1, interleaved = null) {
   const data = interleaved || x; const buf = new ArrayBuffer(44 + data.length * 2); const v = new DataView(buf);
@@ -324,10 +390,11 @@ async function resampleMono(audioBuf, sr = SR) {
   return (await off.startRendering()).getChannelData(0);
 }
 let bgCache = null;
+const bgFileKey = (f) => f.name + "|" + f.size + "|" + f.lastModified;
 async function mixBackground(x) {
-  if (!$("#bgOn").checked) return x;
-  const f = $("#bgFile").files[0]; if (!f) return x;
-  if (!bgCache || bgCache.name !== f.name) bgCache = { name: f.name, data: await resampleMono(await decodeFile(f)) };
+  if (!$("#bgOn").checked) return { audio: x, lead: 0 };
+  const f = $("#bgFile").files[0]; if (!f) return { audio: x, lead: 0 };
+  if (!bgCache || bgCache.key !== bgFileKey(f)) bgCache = { key: bgFileKey(f), data: await resampleMono(await decodeFile(f)) };
   const bg = bgCache.data, vol = +$("#bgVol").value, lead = Math.round(0.8 * SR), tail = Math.round(1.5 * SR);
   const y = new Float32Array(x.length + lead + tail); y.set(x, lead);
   const fade = SR * 1.2;
@@ -335,14 +402,14 @@ async function mixBackground(x) {
     let g = vol; if (i < fade) g *= i / fade; if (i > y.length - fade) g *= (y.length - i) / fade;
     y[i] = Math.max(-1, Math.min(1, y[i] + bg[i % bg.length] * g));
   }
-  return y;
+  return { audio: y, lead: lead / SR };
 }
 async function postProcess(x) {
-  if ($("#optTrim").checked) x = trimSilence(x);
   x = timeStretch(x, +$("#rate").value);
   if ($("#optNorm").checked) x = normalize(x);
   x = gain(x, +$("#vol").value);
-  return mixBackground(x);
+  try { return await mixBackground(x); }
+  catch { toast(T("ব্যাকগ্রাউন্ড মিউজিক যোগ করা গেল না — শুধু কণ্ঠই রাখা হলো", "Background music failed — kept the voice only"), 6000); return { audio: x, lead: 0 }; }
 }
 function drawWave(canvas, x, prog = 0) {
   const dpr = devicePixelRatio || 1, w = (canvas.width = Math.max(1, canvas.clientWidth * dpr)), h = (canvas.height = 48 * dpr), c = canvas.getContext("2d");
@@ -364,31 +431,55 @@ function subPieces(segs) {
     for (const w of words) { if ((cur + " " + w).trim().length > 42 && cur) { pieces.push(cur); cur = w; } else cur = (cur + " " + w).trim(); }
     if (cur) pieces.push(cur);
     const total = pieces.reduce((n, p) => n + p.length, 0) || 1; let t = s.start;
-    for (const p of pieces) { const d = ((s.end - s.start) * p.length) / total; out.push({ start: t, end: t + d, text: (s.speaker ? s.speaker + ": " : "") + p }); t += d; }
+    pieces.forEach((p, pi) => { const d = ((s.end - s.start) * p.length) / total; out.push({ start: t, end: t + d, text: (pi === 0 && s.speaker ? s.speaker + ": " : "") + p }); t += d; });
   }
   return out;
 }
 const toSRT = (segs) => subPieces(segs).map((s, i) => `${i + 1}\n${fmtT(s.start, ",")} --> ${fmtT(s.end, ",")}\n${s.text}\n`).join("\n");
 const toVTT = (segs) => "WEBVTT\n\n" + subPieces(segs).map((s) => `${fmtT(s.start, ".")} --> ${fmtT(s.end, ".")}\n${s.text}\n`).join("\n");
-function scaleSegs(segs, rawLen, finalLen, leadSec = 0) { const k = finalLen / rawLen; return segs.map((s) => ({ ...s, start: s.start * k + leadSec, end: s.end * k + leadSec })); }
+// Segment times are measured on post-trim chunk audio, so the only transforms left are
+// export-speed (divide by rate) and the background-music lead-in. No linear rescale.
+function scaleSegs(segs, rate = 1, leadSec = 0) { return segs.map((s) => ({ ...s, start: s.start / rate + leadSec, end: s.end / rate + leadSec })); }
 
 /* ---------------- text prep & chunking ---------------- */
 function applyDict(t) {
   if (!$("#optDict")?.checked) return t;
-  for (const [a, b] of LS.get("dict", [])) if (a) t = t.split(a).join(b);
+  const d = LS.get("dict", []); if (!Array.isArray(d)) return t;
+  for (const p of d) if (Array.isArray(p) && p[0]) t = t.split(String(p[0])).join(String(p[1] ?? ""));
   return t;
 }
-const chunkLimit = () => (getKey() ? 3500 : 2500);
+// Per-request character limit. Gemini TTS limits are untested, so stay conservative
+// (~1000 chars ≈ 1 minute of speech); raise only after a real-key test proves it.
+const CHUNK_LIMIT = 1000;
+const chunkLimit = () => CHUNK_LIMIT;
+// Split into <=lim chunks on sentence, then word boundaries. Never cuts a word,
+// an inline <tag>, or (via word boundaries) a Bangla grapheme cluster.
 function chunkText(t, lim = chunkLimit()) {
-  const sents = t.replace(/\r/g, "").split(/(?<=[।!?.\n])\s+/).filter((s) => s.trim());
-  const out = []; let cur = "";
-  for (let s of sents) {
-    while (s.length > lim) { out.push(s.slice(0, lim)); s = s.slice(lim); }
-    if ((cur + " " + s).length > lim && cur) { out.push(cur.trim()); cur = s; } else cur += " " + s;
+  const sents = String(t).replace(/\r/g, "").split(/(?<=[।!?…])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+  const pieces = [];
+  for (const s of sents) {
+    if (s.length <= lim) { pieces.push(s); continue; }
+    // Long sentence: pack whole words (tags travel with their word).
+    let cur = "";
+    for (const w of s.split(/\s+/)) {
+      if (w.length > lim) { // pathological single token: hard-split as a last resort
+        if (cur) { pieces.push(cur); cur = ""; }
+        for (let i = 0; i < w.length; i += lim) pieces.push(w.slice(i, i + lim));
+        continue;
+      }
+      if (cur && (cur + " " + w).length > lim) { pieces.push(cur); cur = w; } else cur = cur ? cur + " " + w : w;
+    }
+    if (cur) pieces.push(cur);
   }
-  if (cur.trim()) out.push(cur.trim());
+  const out = []; let cur = "";
+  for (const p of pieces) {
+    if (cur && (cur + " " + p).length > lim) { out.push(cur); cur = p; } else cur = cur ? cur + " " + p : p;
+  }
+  if (cur) out.push(cur);
   return out;
 }
+const sliderVals = () => [$("#pace")?.value, $("#pitch")?.value, $("#energy")?.value].join(",");
+const dictHash = () => hashStr(JSON.stringify($("#optDict")?.checked ? LS.get("dict", []) : []));
 function renderCounter() {
   const t = $("#txt")?.value || ""; if (!$("#counter")) return;
   const secs = Math.round(t.replace(/<[^>]+>/g, "").length / 14);
@@ -407,6 +498,11 @@ function prog(id, frac, label) {
 
 /* ---------------- studio generate ---------------- */
 let abortCtl = null, lastResult = null;
+const studioCache = new Map(); // finished chunks survive a later chunk's failure / a retry
+async function saveHistorySafe(res) {
+  try { await saveHistory(res); return true; }
+  catch { toast(T("ভয়েস তৈরি হয়েছে, কিন্তু ইতিহাসে সেভ করা গেল না (ব্রাউজারের জায়গা শেষ?) — এখনই ডাউনলোড করে নিন", "Voice is ready but could not be saved to history (browser storage full?) — download it now"), 8000); return false; }
+}
 async function generateStudio() {
   const raw = $("#txt").value.trim(); if (!raw) return toast(T("আগে কিছু লিখুন", "Type something first"));
   const text = applyDict(raw), style = buildStyle(selMood, $("#customStyle").value.trim()), model = $("#model").value, voice = selVoice;
@@ -416,19 +512,24 @@ async function generateStudio() {
   try {
     for (let i = 0; i < chunks.length; i++) {
       prog("#progress", i / chunks.length, T(`ভাগ ${bnNum(i + 1)}/${bnNum(chunks.length)} বানানো হচ্ছে…`, `Making part ${i + 1}/${chunks.length}…`));
-      let a = await synth({ text: chunks[i], voice, style, model, signal: abortCtl.signal });
-      if ($("#optTrim").checked) a = trimSilence(a);
+      const ck = hashStr([voice, style, model, sliderVals(), dictHash(), $("#optTrim").checked, chunks[i]].join("|"));
+      let a = studioCache.get(ck);
+      if (!a) {
+        a = await synth({ text: chunks[i], voice, style, model, signal: abortCtl.signal });
+        if ($("#optTrim").checked) a = trimSilence(a);
+        cacheSet(studioCache, ck, a);
+      }
       segs.push({ start: t, end: t + a.length / SR, text: chunks[i] }); parts.push(a, silence(250)); t += a.length / SR + 0.25;
     }
     prog("#progress", 1, T("ফিনিশিং…", "Finishing…"));
-    const rawAudio = concat(parts); const fin = await postProcess(rawAudio);
-    const lead = $("#bgOn").checked && $("#bgFile").files[0] ? 0.8 : 0;
-    const finalSegs = scaleSegs(segs, rawAudio.length / SR, (fin.length / SR) - (lead ? 2.3 : 0), lead);
+    const rawAudio = concat(parts); const { audio: fin, lead } = await postProcess(rawAudio);
+    const finalSegs = scaleSegs(segs, +$("#rate").value, lead);
     lastResult = { audio: fin, segs: finalSegs, text: raw, voice, mood: selMood, model, title: raw.replace(/<[^>]+>/g, "").slice(0, 60) };
     showResult("#out", lastResult, generateStudio);
-    await saveHistory(lastResult); $("#genHint").textContent = T("ইতিহাসে সেভ হয়েছে ✓", "Saved to history ✓");
+    if (await saveHistorySafe(lastResult)) $("#genHint").textContent = T("ইতিহাসে সেভ হয়েছে ✓", "Saved to history ✓");
   } catch (e) {
-    if (e.name !== "AbortError" && e.message !== "NO_KEY") toast("⚠ " + e.message, 6000);
+    if (e.name === "AbortError") toast(T("থামানো হয়েছে — তৈরি ভাগগুলো রাখা আছে, আবার চাপলে বাকিটা বানাবে", "Stopped — finished parts are kept; press again to make the rest"));
+    else if (e.message !== "NO_KEY" && e.message !== "BAD_KEY") toast("⚠ " + e.message, 6000);
   } finally {
     prog("#progress", null); $("#genBtn").disabled = false; $("#stopBtn").classList.add("hide");
   }
@@ -460,10 +561,15 @@ function showResult(sel, res, regen) {
     if (f === "vtt") return download(new Blob([toVTT(res.segs)], { type: "text/vtt" }), name + ".vtt");
     if (f === "txt") return download(new Blob([res.text], { type: "text/plain" }), name + ".txt");
     if (f === "mp3" || f === "share") {
-      b.disabled = true; const mp3 = await encodeMP3([res.audio], SR, 128); b.disabled = false;
-      if (f === "mp3") return download(mp3, name + ".mp3");
-      const file = new File([mp3], name + ".mp3", { type: "audio/mpeg" });
-      try { await navigator.share({ files: [file], title: "Kontho" }); } catch {}
+      b.disabled = true;
+      try {
+        const mp3 = await encodeMP3([res.audio], SR, 128);
+        if (f === "mp3") return download(mp3, name + ".mp3");
+        const file = new File([mp3], name + ".mp3", { type: "audio/mpeg" });
+        if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: "Kontho" }); return; } catch (e) { if (e.name === "AbortError") return; } }
+        download(mp3, name + ".mp3"); // share unavailable / lost activation: download instead
+      } catch (e) { toast("⚠ " + T("MP3 বানানো গেল না: ", "MP3 failed: ") + e.message, 6000); }
+      finally { b.disabled = false; }
     }
   }));
   box.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -471,24 +577,35 @@ function showResult(sel, res, regen) {
 function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 
 /* ---------------- previews ---------------- */
-let previewAudio = new Audio();
+let previewAudio = new Audio(), previewBtn = null;
+const previewInFlight = new Map();
+const PREVIEW_MODEL = "gemini-3.8-flash-lite-tts";
 async function previewVoice(v, btn) {
-  const setI = (i) => (btn.innerHTML = i === "…" ? "…" : `<svg><use href="#i-${i}"/></svg>`);
-  if (!previewAudio.paused && previewAudio.dataset.v === v.id) { previewAudio.pause(); setI("play"); return; }
-  setI("…");
+  const setI = (b, i) => { if (b) b.innerHTML = i === "…" ? "…" : `<svg><use href="#i-${i}"/></svg>`; };
+  if (!previewAudio.paused && previewAudio.dataset.v === v.id) { previewAudio.pause(); setI(btn, "play"); return; }
+  if (previewBtn && previewBtn !== btn) setI(previewBtn, "play"); // reset the previous voice's button
+  previewBtn = btn; setI(btn, "…");
+  const cacheKey = v.id + "|" + PREVIEW_MODEL;
   try {
-    let blob = await idbGet("previews", v.id);
-    if (!blob) {
-      if (v.sample) blob = encodeWAV(b64ToFloat(v.sample));
-      else {
-        const a = await synth({ text: `আসসালামু আলাইকুম, আমি ${vName(v)}। আপনার লেখা আমি যত্ন করে পড়ে শোনাব।`, voice: v.id, style: "natural and warm", model: "gemini-3.8-flash-lite-tts" });
-        blob = encodeWAV(trimSilence(a));
-      }
-      await idbPut("previews", v.id, blob);
+    if (!previewInFlight.has(cacheKey)) {
+      previewInFlight.set(cacheKey, (async () => {
+        let blob = await idbGet("previews", cacheKey).catch(() => null);
+        if (!blob) blob = await idbGet("previews", v.id).catch(() => null); // designed-voice sample / old cache
+        if (!blob) {
+          const a = await synth({ text: `আসসালামু আলাইকুম, আমি ${vName(v)}। আপনার লেখা আমি যত্ন করে পড়ে শোনাব।`, voice: v.id, style: "natural and warm", model: PREVIEW_MODEL });
+          blob = encodeWAV(trimSilence(a));
+          await idbPut("previews", cacheKey, blob).catch(() => {});
+        }
+        return blob;
+      })());
     }
-    previewAudio.pause(); previewAudio = new Audio(URL.createObjectURL(blob)); previewAudio.dataset.v = v.id;
-    previewAudio.onended = previewAudio.onpause = () => setI("play"); await previewAudio.play(); setI("pause");
-  } catch (e) { setI("play"); if (e.message !== "NO_KEY") toast("⚠ " + e.message); }
+    const blob = await previewInFlight.get(cacheKey);
+    previewAudio.pause(); const oldUrl = previewAudio.src;
+    previewAudio = new Audio(URL.createObjectURL(blob)); previewAudio.dataset.v = v.id;
+    if (oldUrl?.startsWith("blob:")) URL.revokeObjectURL(oldUrl);
+    previewAudio.onended = previewAudio.onpause = () => setI(btn, "play"); await previewAudio.play(); setI(btn, "pause");
+  } catch (e) { setI(btn, "play"); if (e.message !== "NO_KEY" && e.message !== "BAD_KEY" && e.name !== "AbortError") toast("⚠ " + e.message); }
+  finally { previewInFlight.delete(cacheKey); }
 }
 
 /* ---------------- IndexedDB ---------------- */
@@ -512,29 +629,43 @@ async function saveHistory(res) {
     date: Date.now(), dur: res.audio.length / SR, wav: encodeWAV(res.audio), srt: toSRT(res.segs), vtt: toVTT(res.segs), kind: res.kind || "single", script: res.script || null };
   await idbPut("history", null, item); renderHistory();
 }
+let historyUrls = [];
 async function renderHistory() {
   const list = $("#hList"); if (!list) return;
+  historyUrls.forEach((u) => URL.revokeObjectURL(u)); historyUrls = [];
   const q = ($("#hSearch").value || "").toLowerCase();
-  const items = (await idbAll("history")).sort((a, b) => b.date - a.date).filter((h) => !q || (h.title + " " + h.text).toLowerCase().includes(q));
+  const all = (await idbAll("history")).sort((a, b) => b.date - a.date);
+  const clearBtn = $("#hClear"); if (clearBtn) clearBtn.disabled = !all.length;
+  const items = all.filter((h) => !q || (h.title + " " + h.text).toLowerCase().includes(q));
   list.innerHTML = items.length ? "" : `<div class="empty">${T("এখনো কিছু নেই। স্টুডিওতে প্রথম ভয়েস বানান।", "Nothing yet. Make your first voice in Studio.")}</div>`;
   let total = 0;
   for (const h of items) {
-    total += h.wav.size;
+    total += h.wav?.size || 0;
     const el = document.createElement("div"); el.className = "hi"; const hv = voiceById(h.voice);
-    el.innerHTML = `${h.kind === "script" ? '<div class="av">🎭</div>' : `<img class="av" src="${avatarURL(hv.id, hv.g)}" alt="">`}<div style="min-width:0"><div class="t"><b></b></div><div class="m">${h.kind === "script" ? T("মাল্টি-চরিত্র", "Multi-character") : vName(hv)} · ${fmtDur(Math.round(h.dur))} · ${new Date(h.date).toLocaleString(lang === "en" ? "en-GB" : "bn-BD", { dateStyle: "medium", timeStyle: "short" })}</div>
+    el.innerHTML = `${h.kind === "script" ? '<div class="av">🎭</div>' : `<img class="av" src="${avatarURL(hv.id, hv.g)}" alt="">`}<div style="min-width:0"><div class="t"><b></b></div><div class="m"><span class="who"></span> · ${fmtDur(Math.round(h.dur || 0))} · ${new Date(h.date).toLocaleString(lang === "en" ? "en-GB" : "bn-BD", { dateStyle: "medium", timeStyle: "short" })}</div>
       <audio controls preload="none"></audio></div>
-      <div class="dl"><button data-a="mp3"><svg><use href="#i-down"/></svg>MP3</button><button data-a="wav">WAV</button><button data-a="srt">SRT</button><button data-a="ren" title="rename">✎</button><button data-a="load" title="edit"><svg><use href="#i-regen"/></svg></button><button data-a="del" class="danger" title="delete">✕</button></div>`;
-    $("b", el).textContent = h.title; $("audio", el).src = URL.createObjectURL(h.wav);
+      <div class="dl"><button data-a="mp3"><svg><use href="#i-down"/></svg>MP3</button><button data-a="wav">WAV</button><button data-a="srt">SRT</button><button data-a="vtt">VTT</button><button data-a="txt">TXT</button><button data-a="ren" title="rename">✎</button><button data-a="load" title="edit"><svg><use href="#i-regen"/></svg></button><button data-a="del" class="danger" title="delete">✕</button></div>`;
+    $("b", el).textContent = h.title; $(".who", el).textContent = h.kind === "script" ? T("মাল্টি-চরিত্র", "Multi-character") : vName(hv);
+    if (h.wav) { const u = URL.createObjectURL(h.wav); historyUrls.push(u); $("audio", el).src = u; }
     $$("button", el).forEach((b) => (b.onclick = async () => {
       const a = b.dataset.a, nm = "kontho-" + h.title.replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 30);
-      if (a === "wav") download(h.wav, nm + ".wav");
-      if (a === "srt") download(new Blob([h.srt], { type: "text/plain" }), nm + ".srt");
-      if (a === "mp3") { b.disabled = true; const buf = await decodeFile(h.wav); download(await encodeMP3([buf.getChannelData(0)], buf.sampleRate, 128), nm + ".mp3"); b.disabled = false; }
+      if (a === "wav" && h.wav) download(h.wav, nm + ".wav");
+      if (a === "srt") download(new Blob([h.srt || ""], { type: "text/plain" }), nm + ".srt");
+      if (a === "vtt") download(new Blob([h.vtt || ""], { type: "text/vtt" }), nm + ".vtt");
+      if (a === "txt") download(new Blob([h.text || ""], { type: "text/plain" }), nm + ".txt");
+      if (a === "mp3") { b.disabled = true; try { const buf = await decodeFile(h.wav); download(await encodeMP3([buf.getChannelData(0)], buf.sampleRate, 128), nm + ".mp3"); } catch (e) { toast("⚠ " + T("MP3 বানানো গেল না: ", "MP3 failed: ") + e.message, 6000); } finally { b.disabled = false; } }
       if (a === "ren") { const t = prompt(T("নতুন নাম", "New name"), h.title); if (t) { h.title = t; await idbPut("history", null, h); renderHistory(); } }
       if (a === "del") { await idbDel("history", h.id); renderHistory(); }
       if (a === "load") {
-        if (h.kind === "script" && h.script) { script = h.script; saveScript(); renderScript(); showTab("script"); }
-        else { $("#txt").value = h.text; selVoice = h.voice; if (h.mood) selMood = h.mood; renderMoods(); renderVoices(); renderCounter(); showTab("studio"); }
+        const restored = h.kind === "script" && h.script ? normaliseScript(h.script) : null;
+        if (restored) { script = restored; saveScript(); renderScript(); showTab("script"); }
+        else {
+          $("#txt").value = h.text || "";
+          if (allVoices().some((v) => v.id === h.voice)) { selVoice = h.voice; LS.set("voice", selVoice); }
+          if (h.mood && MOODS.some((m) => m[0] === h.mood)) { selMood = h.mood; LS.set("mood", selMood); }
+          if (h.model && [...$("#model").options].some((o) => o.value === h.model)) { $("#model").value = h.model; LS.set("s:model", h.model); }
+          renderMoods(); renderVoices(); renderInspector(); renderCounter(); saveDraft(); showTab("studio");
+        }
       }
     }));
     list.appendChild(el);
@@ -544,7 +675,37 @@ async function renderHistory() {
 }
 
 /* ---------------- multi-character script ---------------- */
-let script = LS.get("script", null) || {
+// Validate + normalise any script entering the app (import, AI output, history, saved state).
+// Malformed data must never be persisted or rendered — it used to brick the app on every reload.
+// Returns null when there is nothing usable.
+function normaliseScript(s) {
+  if (!s || typeof s !== "object" || !Array.isArray(s.chars) || !Array.isArray(s.lines)) return null;
+  const nid = () => Math.random().toString(36).slice(2, 9);
+  const validVoices = new Set(allVoices().map((v) => v.id));
+  const idMap = new Map(); const chars = [];
+  for (const c of s.chars.slice(0, 200)) {
+    if (!c || typeof c !== "object") continue;
+    const name = String(c.name ?? "").trim().slice(0, 60); if (!name) continue;
+    const gender = normGender(c.gender);
+    let voice = typeof c.voice === "string" && validVoices.has(c.voice) ? c.voice : null;
+    if (!voice) voice = castVoices([{ name, gender, age: c.age, traits: Array.isArray(c.traits) ? c.traits : [] }])[0];
+    const id = nid();
+    if (c.id != null) idMap.set(String(c.id), id);
+    chars.push({ id, name, voice,
+      mood: MOODS.some((m) => m[0] === c.mood) ? c.mood : moodFor({ name, age: c.age }),
+      note: String(c.note ?? c.style ?? "").slice(0, 200), role: String(c.role ?? "").slice(0, 60),
+      age: ["child", "young", "adult", "old"].includes(c.age) ? c.age : "", gender });
+  }
+  if (!chars.length) return null;
+  const lines = [];
+  for (const l of s.lines.slice(0, 2000)) {
+    if (!l || typeof l !== "object" || typeof l.text !== "string") continue;
+    lines.push({ id: nid(), c: idMap.get(String(l.c)) || chars[0].id,
+      text: l.text.slice(0, 20000), style: String(l.style ?? l.emotion ?? "").slice(0, 200) });
+  }
+  return { chars, lines };
+}
+let script = normaliseScript(LS.get("script", null)) || {
   chars: [{ id: "c1", name: "কথক", voice: "Charon", mood: "story" }, { id: "c2", name: "মিম", voice: "Leda", mood: "kids" }, { id: "c3", name: "দাদু", voice: "Algenib", mood: "natural" }],
   lines: [{ id: "l1", c: "c1", text: "আজ রাতে বাগানে জোনাকিরা জ্বলছে।", style: "" }, { id: "l2", c: "c2", text: "দাদু, জোনাকিরা কি কখনো ঘুমায়?", style: "curious" },
     { id: "l3", c: "c3", text: "ঘুমায় রে, <short pause> তবে আগে তারাদের বাড়ির পথ দেখিয়ে দেয়।", style: "" }, { id: "l4", c: "c2", text: "তাহলে আজ আমরাও জেগে থাকব! <laugh>", style: "excited" }],
@@ -576,7 +737,7 @@ function renderLines() {
   script.lines.forEach((l, i) => {
     const el = document.createElement("div"); el.className = "line"; el.dataset.id = l.id;
     el.innerHTML = `<select class="lc"></select><textarea rows="2"></textarea><input class="ls" placeholder="${T("মেজাজ (ঐচ্ছিক)", "mood (optional)")}">
-      <div class="acts"><button data-a="play" title="play"><svg><use href="#i-play"/></svg></button><button data-a="up">↑</button><button data-a="down">↓</button><button data-a="dup">⧉</button><button data-a="del" class="danger">✕</button></div>`;
+      <div class="acts"><button data-a="play" title="${T("শুনুন", "Play")}"><svg><use href="#i-play"/></svg></button><button data-a="regen" title="${T("এই লাইন আবার বানান", "Re-make this line")}"><svg><use href="#i-regen"/></svg></button><button data-a="up">↑</button><button data-a="down">↓</button><button data-a="dup">⧉</button><button data-a="del" class="danger">✕</button></div>`;
     const sel = $(".lc", el); script.chars.forEach((c) => sel.add(new Option(c.name, c.id, false, c.id === l.c)));
     sel.onchange = () => { l.c = sel.value; saveScript(); };
     const ta = $("textarea", el); ta.value = l.text; ta.oninput = () => { l.text = ta.value; saveScript(); stats(); };
@@ -587,7 +748,12 @@ function renderLines() {
       if (a === "down" && i < script.lines.length - 1) [script.lines[i + 1], script.lines[i]] = [script.lines[i], script.lines[i + 1]];
       if (a === "dup") script.lines.splice(i + 1, 0, { ...l, id: uid() });
       if (a === "del") script.lines.splice(i, 1);
-      if (a === "play") { b.innerHTML = "…"; try { const x = await lineAudio(l); const au = new Audio(URL.createObjectURL(encodeWAV(x))); au.play(); } catch (e) { if (e.message !== "NO_KEY") toast("⚠ " + e.message); } b.innerHTML = '<svg><use href="#i-play"/></svg>'; return; }
+      if (a === "play" || a === "regen") {
+        const icon = a === "play" ? "#i-play" : "#i-regen"; b.innerHTML = "…"; b.disabled = true;
+        try { const x = await lineAudio(l, undefined, a === "regen"); const au = new Audio(URL.createObjectURL(encodeWAV(x))); au.onended = () => URL.revokeObjectURL(au.src); au.play(); if (a === "regen") toast(T("লাইনটা নতুন করে বানানো হয়েছে ✓", "Line re-made ✓")); }
+        catch (e) { if (e.message !== "NO_KEY" && e.message !== "BAD_KEY") toast("⚠ " + e.message); }
+        b.innerHTML = `<svg><use href="${icon}"/></svg>`; b.disabled = false; return;
+      }
       saveScript(); renderLines();
     }));
     ll.appendChild(el);
@@ -600,33 +766,46 @@ function stats() {
   const chars = script.lines.reduce((n, l) => n + l.text.length, 0);
   $("#scriptStats").textContent = `${bnNum(script.chars.length)} ${T("চরিত্র", "characters")} · ${bnNum(script.lines.length)} ${T("লাইন", "lines")} · ${bnNum(chars)} ${T("অক্ষর", "chars")} · ${T("প্রায়", "about")} ${fmtDur(Math.round(chars / 14))}`;
 }
-function lineKey(l) { const c = charById(l.c); return [c.voice, c.mood, c.note, l.style, l.text, $("#model2").value].join("|"); }
-async function lineAudio(l, signal) {
-  const key = lineKey(l); if (lineCache.has(key)) return lineCache.get(key);
+function lineKey(l) { const c = charById(l.c); return hashStr([c.voice, c.mood, c.note, l.style, l.text, $("#model2").value, sliderVals(), dictHash()].join("|")); }
+async function lineAudio(l, signal, force = false) {
+  const key = lineKey(l); if (force) lineCache.delete(key); if (lineCache.has(key)) return lineCache.get(key);
   const c = charById(l.c); const style = buildStyle(c.mood, [c.note, l.style].filter(Boolean).join(", "));
   const chunks = chunkText(applyDict(l.text)); const parts = [];
   for (const ch of chunks) parts.push(trimSilence(await synth({ text: ch, voice: c.voice, style, model: $("#model2").value, signal }), 0.012, 40));
-  const x = concat(parts); lineCache.set(key, x); return x;
+  const x = concat(parts); cacheSet(lineCache, key, x); return x;
 }
 async function generateScript() {
   const lines = script.lines.filter((l) => l.text.trim() && charById(l.c)); if (!lines.length) return toast(T("আগে সংলাপ লিখুন", "Write some lines first"));
-  const btn = $("#genScript"); btn.disabled = true; abortCtl = new AbortController();
-  const par = +$("#parallel").value; let done = 0; const results = new Array(lines.length); let failed = 0;
+  const btn = $("#genScript"); btn.disabled = true; $("#stopScript").classList.remove("hide");
+  abortCtl = new AbortController();
+  const par = +$("#parallel").value; let done = 0; const results = new Array(lines.length); let failed = 0, fatal = null;
   $$(".line").forEach((e) => e.classList.remove("err"));
-  const worker = async (queue) => { while (queue.length) { const i = queue.shift(); try { results[i] = await lineAudio(lines[i], abortCtl.signal); } catch (e) { if (e.message === "NO_KEY") throw e; failed++; $(`.line[data-id="${lines[i].id}"]`)?.classList.add("err"); } done++; prog("#progress2", done / lines.length, T(`লাইন ${bnNum(done)}/${bnNum(lines.length)}`, `Line ${done}/${lines.length}`)); } };
+  const worker = async (queue) => {
+    while (queue.length && !fatal && !abortCtl.signal.aborted) {
+      const i = queue.shift();
+      try { results[i] = await lineAudio(lines[i], abortCtl.signal); }
+      catch (e) {
+        if (e.message === "NO_KEY" || e.message === "BAD_KEY") { fatal = e; abortCtl.abort(); break; }
+        if (e.name === "AbortError" || abortCtl.signal.aborted) break;
+        failed++; $(`.line[data-id="${lines[i].id}"]`)?.classList.add("err");
+      }
+      done++; prog("#progress2", done / lines.length, T(`লাইন ${bnNum(done)}/${bnNum(lines.length)}`, `Line ${done}/${lines.length}`));
+    }
+  };
   try {
     prog("#progress2", 0, T("শুরু হচ্ছে…", "Starting…"));
     const q = lines.map((_, i) => i); await Promise.all(Array.from({ length: par }, () => worker(q)));
+    if (fatal) return; // api() already toasted + routed to Settings; siblings stopped spending
+    if (abortCtl.signal.aborted) { toast(T("থামানো হয়েছে — তৈরি লাইনগুলো রাখা আছে, আবার চাপলে বাকিটা বানাবে", "Stopped — finished lines are kept; press again to make the rest")); return; }
     if (failed) { toast(T(`${bnNum(failed)}টি লাইন বানানো যায়নি (লাল দাগ)। আবার চাপলে শুধু সেগুলোই বানাবে।`, `${failed} lines failed (marked red). Press again to redo only those.`), 7000); return; }
     const gapMs = +$("#gap").value; const parts = []; const segs = []; let t = 0;
     lines.forEach((l, i) => { const a = results[i]; segs.push({ start: t, end: t + a.length / SR, text: l.text, speaker: charById(l.c).name }); parts.push(a, silence(gapMs)); t += a.length / SR + gapMs / 1000; });
-    const rawAudio = concat(parts); const fin = await postProcess(rawAudio);
-    const lead = $("#bgOn").checked && $("#bgFile").files[0] ? 0.8 : 0;
-    const res = { audio: fin, segs: scaleSegs(segs, rawAudio.length / SR, fin.length / SR - (lead ? 2.3 : 0), lead), text: lines.map((l) => charById(l.c).name + ": " + l.text).join("\n"),
+    const rawAudio = concat(parts); const { audio: fin, lead } = await postProcess(rawAudio);
+    const res = { audio: fin, segs: scaleSegs(segs, +$("#rate").value, lead), text: lines.map((l) => charById(l.c).name + ": " + l.text).join("\n"),
       voice: charById(lines[0].c).voice, mood: "", model: $("#model2").value, title: "🎭 " + lines[0].text.slice(0, 50), kind: "script", script: JSON.parse(JSON.stringify(script)) };
-    showResult("#out2", res, generateScript); await saveHistory(res);
-  } catch (e) { if (e.name !== "AbortError" && e.message !== "NO_KEY") toast("⚠ " + e.message, 6000); }
-  finally { prog("#progress2", null); btn.disabled = false; }
+    showResult("#out2", res, generateScript); await saveHistorySafe(res);
+  } catch (e) { if (e.name !== "AbortError" && e.message !== "NO_KEY" && e.message !== "BAD_KEY") toast("⚠ " + e.message, 6000); }
+  finally { prog("#progress2", null); btn.disabled = false; $("#stopScript").classList.add("hide"); }
 }
 function parseScript(txt) {
   const cast = new Map();
@@ -636,11 +815,15 @@ function parseScript(txt) {
     for (const r of head.split(/\n+/)) { const m = r.match(/^\s*([^—–\-:：]{1,30})\s*[—–\-]\s*(.+)$/); if (m) cast.set(m[1].trim(), m[2].trim()); }
   }
   const rows = txt.split(/\n+/).map((r) => r.trim()).filter(Boolean); const chars = [], lines = [];
-  const pool = [...VOICES]; let fi = 0, mi = 0;
-  const femaleIds = VOICES.filter((v) => v.g === "female").map((v) => v.id), maleIds = VOICES.filter((v) => v.g === "male").map((v) => v.id);
+  const pool = [...VOICES];
+  const narrator = () => {
+    let c = chars.find((x) => x.name === "কথক");
+    if (!c) { c = { id: uid(), name: "কথক", voice: castVoices([{ name: "কথক", gender: "male" }])[0], mood: "story", role: cast.get("কথক") || "", age: "" }; chars.unshift(c); }
+    return c;
+  };
   for (const r of rows) {
     const m = r.match(/^([^:：(]{1,30})(?:\(([^)]*)\))?\s*[:：]\s*(.+)$/);
-    if (!m) { if (lines.length) lines[lines.length - 1].text += " " + r; continue; }
+    if (!m) { lines.push({ id: uid(), c: narrator().id, text: r, style: "" }); continue; }
     const name = m[1].trim(); let c = chars.find((x) => x.name === name);
     if (!c) {
       const known = pool.find((v) => v.bn === name || v.en.toLowerCase() === name.toLowerCase());
@@ -650,9 +833,10 @@ function parseScript(txt) {
       const yrs = ((desc.match(/([০-৯0-9]+)\s*বছর/) || [])[1] || "").replace(/[০-৯]/g, (d) => "০১২৩৪৫৬৭৮৯".indexOf(d));
       const n = yrs ? +yrs : NaN;
       const age = n < 15 || (!n && /শিশু|ছোট্ট|child|kid/i.test(desc)) ? "child" : n >= 55 || (!n && /বুড়|বৃদ্ধ|দাদু|দাদি|নানা|নানি|old/i.test(desc + name)) ? "old" : n < 26 ? "young" : "adult";
-      const voice = known ? known.id : cast.size ? castVoices([...chars.map((x) => ({ name: x.name, gender: voiceById(x.voice).g })), { name, gender: isF && !isM ? "female" : "male", age }]).pop()
-        : (chars.length % 2 ? femaleIds[fi++ % femaleIds.length] : maleIds[mi++ % maleIds.length]);
-      c = { id: uid(), name, voice, mood: /কথক/.test(name) || chars.length === 0 ? "story" : age === "child" ? "kids" : "natural", role: desc.slice(0, 40), age: cast.size ? age : "" }; chars.push(c);
+      const gender = isF && !isM ? "female" : "male";
+      const voice = known ? known.id
+        : castVoices([...chars.map((x) => ({ name: x.name, gender: voiceById(x.voice).g, age: x.age })), { name, gender, age }]).pop();
+      c = { id: uid(), name, voice, mood: /কথক/.test(name) ? "story" : age === "child" ? "kids" : "natural", role: desc.slice(0, 40), age, gender }; chars.push(c);
     }
     lines.push({ id: uid(), c: c.id, text: m[3].trim(), style: (m[2] || "").trim() });
   }
@@ -696,22 +880,26 @@ async function aiAnalyze(text) {
   prog("#progress2", 0.15, T("🤖 AI স্ক্রিপ্ট পড়ছে, চরিত্র খুঁজছে…", "🤖 AI is reading the script…"));
   let t = 0.15; const iv = setInterval(() => { t = Math.min(0.9, t + 0.04); prog("#progress2", t, T("🤖 AI স্ক্রিপ্ট পড়ছে, চরিত্র খুঁজছে…", "🤖 AI is reading the script…")); }, 600);
   try {
-    const r = await api("/api/analyze", { method: "POST", body: JSON.stringify({ text }) }, 2);
-    const voices = castVoices(r.characters);
-    const chars = r.characters.map((c, i) => ({ id: uid(), name: c.name, voice: voices[i], mood: moodFor(c), note: c.style || "", role: c.role || "", age: c.age || "", gender: c.gender }));
-    const byName = new Map(chars.map((c) => [c.name, c]));
-    const lines = [];
+    const r = await api("/api/analyze", { method: "POST", body: JSON.stringify({ text }) }, 1);
+    if (!Array.isArray(r.characters) || !Array.isArray(r.lines)) throw new Error(T("AI-এর উত্তর বোঝা গেল না", "AI returned an unreadable answer"));
+    const voices = castVoices(r.characters.map((c) => ({ name: String(c?.name || ""), gender: normGender(c?.gender), age: c?.age, traits: Array.isArray(c?.traits) ? c.traits : [] })));
+    const rawChars = r.characters.map((c, i) => ({ id: "ai" + i, name: c?.name, voice: voices[i], mood: moodFor(c || {}), note: c?.style || "", role: c?.role || "", age: c?.age || "", gender: normGender(c?.gender) }));
+    const byName = new Map(rawChars.map((c) => [String(c.name || "").trim(), c]));
+    const rawLines = [];
     for (const l of r.lines) {
-      let c = byName.get(l.speaker);
-      if (!c) { c = { id: uid(), name: l.speaker, voice: castVoices([{ name: l.speaker, gender: "male" }])[0], mood: "natural", note: "" }; chars.push(c); byName.set(c.name, c); }
-      if (String(l.text || "").trim()) lines.push({ id: uid(), c: c.id, text: String(l.text).trim(), style: l.emotion || "" });
+      const speaker = String(l?.speaker || "").trim(); if (!speaker || !String(l?.text || "").trim()) continue;
+      let c = byName.get(speaker);
+      if (!c) { c = { id: "ai" + rawChars.length, name: speaker, voice: castVoices([{ name: speaker, gender: "male" }])[0], mood: "natural", note: "" }; rawChars.push(c); byName.set(speaker, c); }
+      rawLines.push({ c: c.id, text: String(l.text).trim(), style: String(l.emotion || "") });
     }
-    script = { chars, lines }; saveScript(); renderScript();
+    const normalised = normaliseScript({ chars: rawChars, lines: rawLines });
+    if (!normalised || !normalised.lines.length) throw new Error(T("AI-এর উত্তর বোঝা গেল না", "AI returned an unreadable answer"));
+    script = normalised; const chars = script.chars, lines = script.lines; saveScript(); renderScript();
     const out = $("#out2"); out.classList.remove("hide");
     out.innerHTML = `<b>✓ ${T(`${bnNum(chars.length)}টি চরিত্র, ${bnNum(lines.length)}টি লাইন পাওয়া গেছে — কণ্ঠ বসানো হয়েছে`, `${chars.length} characters, ${lines.length} lines found — voices cast`)}</b><div class="cast"></div><p class="muted small">${T("কোনো কণ্ঠ পছন্দ না হলে চরিত্রের কার্ড থেকে বদলে নিন, তারপর “পুরো দৃশ্য বানান” চাপুন।", "Change any voice from the character cards, then press “Make the whole scene”.")}</p>`;
     chars.forEach((c) => { const v = voiceById(c.voice); const sp = document.createElement("span"); sp.innerHTML = `<img src="${avatarURL(v.id, v.g)}" alt="">`; sp.append(`${c.name} → ${vName(v)}`); $(".cast", out).appendChild(sp); });
   } catch (e) {
-    if (e.message !== "NO_KEY") { toast("⚠ " + e.message + T(" — সাধারণ পার্স চেষ্টা করছি", " — trying simple parse"), 6000); const s = parseScript(text); if (s) { script = s; saveScript(); renderScript(); } }
+    if (e.message !== "NO_KEY" && e.message !== "BAD_KEY") { toast("⚠ " + e.message + T(" — সাধারণ পার্স চেষ্টা করছি", " — trying simple parse"), 6000); const s = normaliseScript(parseScript(text)); if (s) { script = s; saveScript(); renderScript(); } }
   } finally { clearInterval(iv); prog("#progress2", null); }
 }
 
@@ -743,12 +931,26 @@ function renderDesign() {
   const box = $("#designIdeas"); box.innerHTML = "";
   IDEAS.forEach(([lbl, d]) => { const b = document.createElement("button"); b.textContent = lbl; b.onclick = () => { $("#dDesc").value = d; $("#dName").value ||= lbl.replace(/^\S+\s/, ""); }; box.appendChild(b); });
   const base = $("#dBase"); base.length = 1; allVoices().forEach((v) => base.add(new Option(`${vName(v)} · ${vTrait(v)}`, v.id)));
-  const my = $("#myVoices"); my.innerHTML = ""; const cv = LS.get("customVoices", []);
+  const my = $("#myVoices"); my.innerHTML = ""; const cv = customVoices();
   if (!cv.length) my.innerHTML = `<p class="muted small">${T("এখনো কোনো কণ্ঠ নেই।", "No voices yet.")}</p>`;
   cv.forEach((v, i) => {
     const row = voiceRow(v, i, { noSelect: true, onPick: () => { selVoice = v.id; LS.set("voice", v.id); renderVoices(); showTab("studio"); } });
     const del = document.createElement("button"); del.textContent = "✕"; del.className = "x danger";
-    del.onclick = async () => { if (!confirm(T("এই কণ্ঠ মুছবেন?", "Delete this voice?"))) return; if (v.id.startsWith("voice_")) { try { await api("/api/voices?id=" + encodeURIComponent(v.id), { method: "DELETE" }); } catch {} } LS.set("customVoices", cv.filter((x) => x.id !== v.id)); renderDesign(); renderVoices(); };
+    del.onclick = async () => {
+      if (!confirm(T("এই কণ্ঠ মুছবেন?", "Delete this voice?"))) return;
+      if (v.id.startsWith("voice_")) { try { await api("/api/voices?id=" + encodeURIComponent(v.id), { method: "DELETE" }, 1); } catch {} }
+      LS.set("customVoices", customVoices().filter((x) => x.id !== v.id));
+      // Clear every dangling reference so generation never sends a deleted voice id.
+      const fallback = VOICES[13].id;
+      if (selVoice === v.id) { selVoice = fallback; LS.set("voice", selVoice); }
+      favs.delete(v.id); LS.set("favs", [...favs]);
+      LS.set("recent", LS.get("recent", []).filter((x) => x !== v.id));
+      let touched = false;
+      script.chars.forEach((c) => { if (c.voice === v.id) { c.voice = fallback; touched = true; } });
+      if (touched) saveScript();
+      await idbDel("previews", v.id).catch(() => {}); await idbDel("previews", v.id + "|" + PREVIEW_MODEL).catch(() => {});
+      renderDesign(); renderVoices(); renderInspector(); renderScript();
+    };
     row.appendChild(del); my.appendChild(row);
   });
 }
@@ -757,13 +959,18 @@ async function createVoice() {
   const btn = $("#designBtn"); btn.disabled = true; btn.textContent = T("তৈরি হচ্ছে…", "Creating…");
   try {
     const r = await api("/api/voices", { method: "POST", body: JSON.stringify({ name: $("#dName").value || "My voice", description: $("#dDesc").value, gender: $("#dGender").value, language_code: $("#dLang").value, base_voice: $("#dBase").value || undefined }) }, 1);
-    const v = { id: r.id, name: r.display_name || $("#dName").value || "My voice", g: $("#dGender").value, desc: $("#dDesc").value.slice(0, 60), sample: r.sample };
-    const cv = LS.get("customVoices", []); cv.unshift(v); LS.set("customVoices", cv);
+    if (!r.id) throw new Error(T("কণ্ঠ তৈরি হলো না — আবার চেষ্টা করুন", "Voice was not created — try again"));
+    const v = { id: String(r.id), name: String(r.display_name || $("#dName").value || "My voice").slice(0, 80), g: normGender($("#dGender").value), desc: $("#dDesc").value.slice(0, 60) };
+    // Sample goes to IndexedDB (previews), never base64 into localStorage.
+    if (r.sample) { try { await idbPut("previews", v.id, encodeWAV(b64ToFloat(r.sample))); } catch {} }
+    const cv = customVoices().filter((x) => x.id !== v.id); cv.unshift(v);
+    if (!LS.set("customVoices", cv)) toast(T("কণ্ঠ তৈরি হয়েছে, কিন্তু ব্রাউজারে সেভ করা গেল না (জায়গা শেষ) — আবার তৈরি করবেন না, লাইব্রেরি থেকে যোগ করুন", "Voice created but could not be saved locally (storage full) — don't create it again; add it from the library"), 9000);
     const out = $("#designOut"); out.classList.remove("hide");
-    out.innerHTML = `<b>✓ ${T("তৈরি হয়েছে", "Created")}: </b><span></span>${r.sample ? `<audio controls src="${URL.createObjectURL(encodeWAV(b64ToFloat(r.sample)))}"></audio>` : ""}`;
+    out.innerHTML = `<b>✓ ${T("তৈরি হয়েছে", "Created")}: </b><span></span>${r.sample ? `<audio controls></audio>` : ""}`;
     $("span", out).textContent = v.name;
+    if (r.sample) { const au = $("audio", out); au.src = URL.createObjectURL(encodeWAV(b64ToFloat(r.sample))); }
     renderDesign(); renderVoices(); renderScript();
-  } catch (e) { if (e.message !== "NO_KEY") toast("⚠ " + e.message, 7000); }
+  } catch (e) { if (e.message !== "NO_KEY" && e.message !== "BAD_KEY") toast("⚠ " + e.message, 7000); }
   finally { btn.disabled = false; btn.textContent = T("কণ্ঠ তৈরি করুন", "Create voice"); }
 }
 
@@ -778,33 +985,42 @@ async function searchLibrary(more = false) {
   try {
     const r = await api("/api/voices?" + q, { method: "GET" }); libToken = r.next_page_token || r.nextPageToken || "";
     (r.voices || []).forEach((x, i) => {
-      const v = { id: x.id || x.name, name: x.display_name || x.displayName || x.id, g: x.gender, desc: [x.language_code || x.languageCode, x.accent, x.persona, x.description].filter(Boolean).join(" · ").slice(0, 80) };
-      const row = voiceRow(v, i, { noSelect: true, onPick: () => {} });
+      const v = { id: String(x.id || x.name || ""), name: String(x.display_name || x.displayName || x.id || x.name || ""), g: normGender(x.gender), desc: [x.language_code || x.languageCode, x.accent, x.persona, x.description].filter(Boolean).join(" · ").slice(0, 80) };
+      if (!v.id) return;
+      const addToMine = () => { const cv = customVoices(); if (!cv.find((c) => c.id === v.id)) { cv.push(v); LS.set("customVoices", cv); } renderVoices(); renderDesign(); renderScript(); };
+      const row = voiceRow(v, i, { noSelect: true, onPick: () => { addToMine(); pickVoice(v.id); showTab("studio"); } });
       const add = document.createElement("button"); add.textContent = "＋"; add.className = "x"; add.title = T("আমার কণ্ঠে যোগ", "Add to my voices");
-      add.onclick = () => { const cv = LS.get("customVoices", []); if (!cv.find((c) => c.id === v.id)) { cv.push(v); LS.set("customVoices", cv); } toast(T("যোগ হয়েছে", "Added")); renderVoices(); renderDesign(); renderScript(); };
+      add.onclick = () => { addToMine(); toast(T("যোগ হয়েছে", "Added")); };
       row.appendChild(add); $("#libList").appendChild(row);
     });
     if (!(r.voices || []).length && !more) $("#libList").innerHTML = `<p class="muted">${T("কিছু পাওয়া যায়নি", "Nothing found")}</p>`;
     $("#libMore").classList.toggle("hide", !libToken);
-  } catch (e) { if (e.message !== "NO_KEY") toast("⚠ " + e.message); }
+  } catch (e) { if (e.message !== "NO_KEY" && e.message !== "BAD_KEY") toast("⚠ " + e.message); }
   finally { $("#libBtn").disabled = false; }
 }
 
 /* ---------------- converter ---------------- */
 let cBuf = null;
 async function loadConvFile(f) {
-  if (!f) return; $("#cInfo").textContent = T("পড়া হচ্ছে…", "Reading…"); $("#cBtn").disabled = true;
+  if (!f) return;
+  if (f.size > 150 * 1048576) toast(T("ফাইলটা অনেক বড় — ব্রাউজারে পড়তে গিয়ে আটকে যেতে পারে। ছোট ফাইল বা শুধু অডিও দিলে ভালো হয়।", "Very large file — the browser may run out of memory reading it. A smaller file or audio-only works better."), 8000);
+  $("#cInfo").textContent = T("পড়া হচ্ছে…", "Reading…"); $("#cBtn").disabled = true;
   try {
     cBuf = await decodeFile(f); cBuf.fileName = f.name.replace(/\.[^.]+$/, "");
     $("#cInfo").textContent = `${f.name} · ${fmtDur(Math.round(cBuf.duration))} · ${cBuf.numberOfChannels}ch · ${cBuf.sampleRate} Hz`;
     $("#cEnd").value = cBuf.duration.toFixed(1); $("#cStart").value = 0;
-    const p = $("#cPlayer"); p.src = URL.createObjectURL(f); p.classList.remove("hide"); $("#cBtn").disabled = false;
+    const p = $("#cPlayer"); if (p.src?.startsWith("blob:")) URL.revokeObjectURL(p.src); p.src = URL.createObjectURL(f); p.classList.remove("hide"); $("#cBtn").disabled = false;
   } catch { $("#cInfo").textContent = T("এই ফাইল থেকে অডিও পড়া গেল না। অন্য ফরম্যাট চেষ্টা করুন।", "Couldn't read audio from this file. Try another format."); }
 }
 async function convert() {
-  if (!cBuf) return; const btn = $("#cBtn"); btn.disabled = true;
+  if (!cBuf) return;
+  const startS = parseFloat($("#cStart").value), endRaw = parseFloat($("#cEnd").value);
+  const endS = Number.isFinite(endRaw) && endRaw > 0 ? endRaw : cBuf.duration;
+  if (!Number.isFinite(startS) || startS < 0 || endS <= startS) return toast(T("শুরু ও শেষের সময় ঠিক করুন — শেষ, শুরুর চেয়ে বড় হতে হবে", "Fix the start/end times — end must be after start"), 6000);
+  const btn = $("#cBtn"); btn.disabled = true;
   try {
-    const sr = cBuf.sampleRate, a = Math.max(0, Math.floor(+$("#cStart").value * sr)), b = Math.min(cBuf.length, Math.floor((+$("#cEnd").value || cBuf.duration) * sr));
+    const sr = cBuf.sampleRate, a = Math.max(0, Math.floor(startS * sr)), b = Math.min(cBuf.length, Math.floor(endS * sr));
+    if (b - a < 1) throw new Error(T("বাছাই করা অংশটা খালি", "The selected range is empty"));
     const stereo = $("#cCh").value === "2" && cBuf.numberOfChannels > 1;
     let L = cBuf.getChannelData(0).slice(a, b), R = cBuf.numberOfChannels > 1 ? cBuf.getChannelData(1).slice(a, b) : L;
     if (!stereo) { L = L.map((v, i) => (v + R[i]) / 2); R = null; }
@@ -815,20 +1031,33 @@ async function convert() {
     else blob = await recordWebm(R ? [L, R] : [L], sr, +$("#cBr").value);
     prog("#progress3", null);
     const out = $("#cOut"); out.classList.remove("hide");
-    out.innerHTML = `<audio controls src="${URL.createObjectURL(blob)}"></audio><div class="dl"><button>⬇ ${nm}.${fmt} (${(blob.size / 1048576).toFixed(2)} MB)</button></div>`;
+    out.innerHTML = `<audio controls></audio><div class="dl"><button></button></div>`;
+    const au = $("audio", out); if (au.dataset.url) URL.revokeObjectURL(au.dataset.url);
+    au.src = au.dataset.url = URL.createObjectURL(blob);
+    $("button", out).textContent = `⬇ ${nm}.${fmt} (${(blob.size / 1048576).toFixed(2)} MB)`;
     $("button", out).onclick = () => download(blob, `${nm}.${fmt}`);
   } catch (e) { toast("⚠ " + e.message); prog("#progress3", null); }
   finally { btn.disabled = false; }
 }
 async function recordWebm(chans, sr, kbps) {
-  const ctx = new AudioContext({ sampleRate: sr }); const buf = ctx.createBuffer(chans.length, chans[0].length, sr); chans.forEach((c, i) => buf.copyToChannel(c, i));
-  const src = ctx.createBufferSource(); src.buffer = buf; const dest = ctx.createMediaStreamDestination(); src.connect(dest);
-  const rec = new MediaRecorder(dest.stream, { mimeType: "audio/webm;codecs=opus", audioBitsPerSecond: kbps * 1000 }); const parts = [];
-  rec.ondataavailable = (e) => parts.push(e.data);
-  const done = new Promise((r) => (rec.onstop = r)); rec.start(); src.start();
-  const t0 = performance.now(), iv = setInterval(() => prog("#progress3", Math.min(1, (performance.now() - t0) / 1000 / buf.duration), T("রেকর্ড হচ্ছে (রিয়েল-টাইম)…", "Recording (real-time)…")), 300);
-  await new Promise((r) => (src.onended = r)); rec.stop(); await done; clearInterval(iv); ctx.close();
-  return new Blob(parts, { type: "audio/webm" });
+  const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((m) => window.MediaRecorder?.isTypeSupported?.(m));
+  if (!mime) throw new Error(T("এই ব্রাউজারে WebM বানানো যায় না — MP3 বা WAV বেছে নিন", "This browser can't make WebM — choose MP3 or WAV"));
+  const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: sr });
+  try {
+    await ctx.resume();
+    const buf = ctx.createBuffer(chans.length, chans[0].length, sr); chans.forEach((c, i) => buf.copyToChannel(c, i));
+    const src = ctx.createBufferSource(); src.buffer = buf; const dest = ctx.createMediaStreamDestination(); src.connect(dest);
+    const rec = new MediaRecorder(dest.stream, { mimeType: mime, audioBitsPerSecond: kbps * 1000 }); const parts = [];
+    rec.ondataavailable = (e) => parts.push(e.data);
+    const done = new Promise((r) => (rec.onstop = r)); rec.start(); src.start();
+    const t0 = performance.now(), iv = setInterval(() => prog("#progress3", Math.min(1, (performance.now() - t0) / 1000 / buf.duration), T("রেকর্ড হচ্ছে (রিয়েল-টাইম)…", "Recording (real-time)…")), 300);
+    try {
+      await Promise.race([new Promise((r) => (src.onended = r)),
+        sleep((buf.duration + 5) * 1000).then(() => { throw new Error(T("রেকর্ড আটকে গেছে — MP3 বা WAV চেষ্টা করুন", "Recording stalled — try MP3 or WAV")); })]);
+    } finally { clearInterval(iv); if (rec.state !== "inactive") rec.stop(); }
+    await done;
+    return new Blob(parts, { type: mime.split(";")[0] });
+  } finally { ctx.close().catch(() => {}); }
 }
 
 /* ---------------- settings ---------------- */
@@ -836,14 +1065,16 @@ async function refreshKeyBadge(test = false) {
   const b = $("#keyBadge"); const has = !!getKey();
   b.className = "badge" + (has ? " ok" : ""); b.textContent = has ? T("● key ✓", "● key ✓") : T("key যোগ করুন", "Add key");
   $("#planDot").className = "dot" + (has ? " ok" : ""); $("#planTxt").textContent = has ? T("নিজের key সংযুক্ত", "Own key connected") : T("key যোগ করা হয়নি", "No key yet");
-  $("#planSub").textContent = has ? T("আনলিমিটেড · কোনো লাইন নেই", "Unlimited · no queue") : T("ফ্রি key বসাতে চাপুন", "Tap to add a free key");
+  $("#planSub").textContent = has ? T("নিজের quota · সাইটের লাইন নেই", "Your own quota · no site queue") : T("ফ্রি key বসাতে চাপুন", "Tap to add a free key");
   if (!test) return;
   $("#keyStatus").textContent = T("পরীক্ষা হচ্ছে…", "Testing…");
-  try { const r = await api("/api/status", { method: "GET" }, 1); $("#keyStatus").textContent = r.ok ? T("✓ key কাজ করছে — আনলিমিটেড চালু", "✓ Key works — unlimited on") : "✗ " + (r.message || T("key কাজ করছে না", "Key not working")); $("#keyStatus").style.color = r.ok ? "var(--ok)" : "var(--bad)"; }
+  try { const r = await api("/api/status", { method: "GET" }, 1); $("#keyStatus").textContent = r.ok ? T("✓ Google key টা গ্রহণ করেছে (TTS quota আলাদা — ভয়েস বানালেই নিশ্চিত হবে)", "✓ Google accepted the key (TTS quota is separate — making a voice is the real test)") : "✗ " + (r.message || T("key কাজ করছে না", "Key not working")); $("#keyStatus").style.color = r.ok ? "var(--ok)" : "var(--bad)"; }
   catch (e) { $("#keyStatus").textContent = "✗ " + e.message; $("#keyStatus").style.color = "var(--bad)"; }
 }
 function renderDict() {
-  const box = $("#dictList"); box.innerHTML = ""; const d = LS.get("dict", [["AI", "এআই"], ["Dr.", "ডাক্তার"]]);
+  const box = $("#dictList"); box.innerHTML = "";
+  const rawD = LS.get("dict", [["AI", "এআই"], ["Dr.", "ডাক্তার"]]);
+  const d = (Array.isArray(rawD) ? rawD : []).filter((p) => Array.isArray(p)).map((p) => [String(p[0] ?? ""), String(p[1] ?? "")]);
   d.forEach((pair, i) => {
     const r = document.createElement("div"); r.className = "dictrow";
     r.innerHTML = `<input placeholder="${T("শব্দ", "word")}"><input placeholder="${T("যেভাবে পড়বে", "read as")}"><button class="danger">✕</button>`;
@@ -860,16 +1091,18 @@ function toast(msg, ms = 3500) { const t = $("#toast"); t.textContent = msg; t.c
 const TITLES = { studio: ["তৈরি করুন", "Create", "যা লিখবেন, তা-ই শোনাবে", "Type it. Hear it."], script: ["তৈরি করুন", "Create", "এক স্ক্রিপ্ট, অনেক চরিত্র", "One script, many characters"],
   voices: ["কণ্ঠ", "Voices", "আপনার মেজাজের কণ্ঠ খুঁজুন", "Find the voice for your mood"], design: ["কণ্ঠ", "Voices", "ভয়েস ডিজাইন", "Voice design"],
   convert: ["টুলস", "Tools", "ভিডিও থেকে অডিও, ফরম্যাট বদল, কাটা", "Video to audio, convert, trim"], dict: ["টুলস", "Tools", "উচ্চারণ অভিধান", "Pronunciation dictionary"],
-  history: ["আমার", "Mine", "আপনার ভয়েস — মেয়াদ নেই", "Your clips — never expire"], settings: ["আমার", "Mine", "সেটিংস", "Settings"] };
+  history: ["আমার", "Mine", "আপনার ভয়েস", "Your clips"], settings: ["আমার", "Mine", "সেটিংস", "Settings"] };
 let curTab = "studio";
-function showTab(name) {
+function showTab(name, push = false) {
   if (!document.getElementById("tab-" + name)) name = "studio";
   curTab = name;
   $$("[data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+  // Bottom nav only has 4 tabs + "more": overflow screens highlight আরো, never স্টুডিও.
+  const more = $("#moreBtn"); if (more) more.classList.toggle("on", !["studio", "script", "voices", "history"].includes(name));
   $$(".tab").forEach((s) => s.classList.toggle("on", s.id === "tab-" + name));
   const t = TITLES[name]; $("#crumb").textContent = lang === "en" ? t[1] : t[0]; $("#pageTitle").textContent = lang === "en" ? t[3] : t[2];
   document.title = (lang === "en" ? t[3] : t[2]) + " · " + T("কণ্ঠ স্টুডিও", "Kontho Studio");
-  if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
+  if (location.hash !== "#" + name) history[push ? "pushState" : "replaceState"](null, "", "#" + name);
   $("#side").classList.remove("open"); $("#scrim").classList.remove("show");
   if (name === "history") renderHistory(); if (name === "design") renderDesign(); if (name === "script") renderScript(); if (name === "voices") renderVoices();
   window.scrollTo({ top: 0 });
@@ -877,9 +1110,15 @@ function showTab(name) {
 
 /* ---------------- init ---------------- */
 function init() {
+  if (!allVoices().some((v) => v.id === selVoice)) { selVoice = "Sulafat"; LS.set("voice", selVoice); }
   if (LS.get("theme", "dark") === "light") document.documentElement.classList.add("light");
-  $$("[data-tab]").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
-  $$("[data-goto]").forEach((b) => (b.onclick = () => showTab(b.dataset.goto)));
+  $$("[data-tab]").forEach((b) => (b.onclick = () => showTab(b.dataset.tab, true)));
+  $$("[data-goto]").forEach((b) => (b.onclick = () => showTab(b.dataset.goto, true)));
+  // Direct hash edits and back/forward must move the screen too.
+  window.addEventListener("hashchange", () => {
+    const name = (location.hash || "#studio").slice(1).replace(/[^a-z]/g, "") || "studio";
+    if (name !== curTab) showTab(name);
+  });
   const toggleLang = () => { lang = lang === "en" ? "bn" : "en"; LS.set("lang", lang); applyLang(); renderTagbar(); renderScript(); renderInspector(); renderSamples(); showTab(curTab); };
   const toggleTheme = () => { document.documentElement.classList.toggle("light"); LS.set("theme", document.documentElement.classList.contains("light") ? "light" : "dark"); };
   $("#langBtn").onclick = $("#langBtn2").onclick = toggleLang; $("#themeBtn").onclick = $("#themeBtn2").onclick = toggleTheme;
@@ -906,12 +1145,21 @@ function init() {
   // script
   $("#addChar").onclick = () => { const used = new Set(script.chars.map((c) => c.voice)); const v = VOICES.find((x) => !used.has(x.id)) || VOICES[0]; script.chars.push({ id: uid(), name: T("চরিত্র ", "Character ") + (script.chars.length + 1), voice: v.id, mood: "natural" }); saveScript(); renderScript(); };
   $("#genScript").onclick = generateScript;
+  $("#stopScript").onclick = () => abortCtl?.abort();
   $("#pasteScript").onclick = () => $("#pasteDlg").showModal();
   $("#useExample").onclick = () => { $("#pasteTxt").value = $("#bestFmt").textContent; };
   $("#copyPrompt").onclick = async () => { try { await navigator.clipboard.writeText(AI_PROMPT); toast(T("প্রম্পট কপি হয়েছে ✓ ChatGPT বা Gemini-তে পেস্ট করুন", "Prompt copied ✓ Paste it into ChatGPT or Gemini")); } catch { $("#pasteTxt").value = AI_PROMPT; toast(T("কপি করা গেল না — বক্সে বসিয়ে দিলাম, সেখান থেকে কপি করুন", "Couldn't copy — placed it in the box")); } };
-  $("#pasteDlg").addEventListener("close", () => { const rv = $("#pasteDlg").returnValue; if (rv === "ai") { const t = $("#pasteTxt").value.trim(); if (t) aiAnalyze(t); return; } if (rv !== "ok") return; const s = parseScript($("#pasteTxt").value); if (!s) return toast(T("“নাম: সংলাপ” ফরম্যাটে লিখুন", "Use “Name: line” format")); script = s; saveScript(); renderScript(); toast(T(`${bnNum(s.chars.length)} চরিত্র, ${bnNum(s.lines.length)} লাইন পাওয়া গেছে`, `${s.chars.length} characters, ${s.lines.length} lines found`)); });
+  $("#pasteDlg").addEventListener("close", () => { const rv = $("#pasteDlg").returnValue; if (rv === "ai") { const t = $("#pasteTxt").value.trim(); if (t) aiAnalyze(t); return; } if (rv !== "ok") return; const s = normaliseScript(parseScript($("#pasteTxt").value)); if (!s) return toast(T("“নাম: সংলাপ” ফরম্যাটে লিখুন", "Use “Name: line” format")); script = s; saveScript(); renderScript(); toast(T(`${bnNum(s.chars.length)} চরিত্র, ${bnNum(s.lines.length)} লাইন পাওয়া গেছে`, `${s.chars.length} characters, ${s.lines.length} lines found`)); });
   $("#exportScript").onclick = () => download(new Blob([JSON.stringify(script, null, 2)], { type: "application/json" }), "kontho-script.json");
-  $("#importScript").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const t = await f.text(); try { const s = JSON.parse(t); if (s.chars && s.lines) { script = s; } else throw 0; } catch { const s = parseScript(t); if (!s) return toast("✗"); script = s; } saveScript(); renderScript(); e.target.value = ""; };
+  $("#importScript").onchange = async (e) => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    const t = await f.text(); let s = null;
+    try { s = normaliseScript(JSON.parse(t)); } catch { /* not JSON: try the text parser */ }
+    if (!s) s = normaliseScript(parseScript(t));
+    if (!s) return toast(T("✗ এই ফাইল থেকে স্ক্রিপ্ট পড়া গেল না — আগের স্ক্রিপ্টই আছে", "✗ Couldn't read a script from this file — your current script is unchanged"), 6000);
+    script = s; saveScript(); renderScript();
+    toast(T(`ইমপোর্ট হয়েছে: ${bnNum(s.chars.length)} চরিত্র, ${bnNum(s.lines.length)} লাইন`, `Imported: ${s.chars.length} characters, ${s.lines.length} lines`));
+  };
   $("#clearScript").onclick = () => { if (!confirm(T("সব লাইন মুছবেন?", "Clear all lines?"))) return; script.lines = []; saveScript(); renderScript(); };
   // design, library, history
   $("#designBtn").onclick = createVoice; $("#libBtn").onclick = () => searchLibrary(false); $("#libMore").onclick = () => searchLibrary(true);
@@ -929,7 +1177,11 @@ function init() {
   $("#keySave").onclick = () => { LS.set("key", $("#keyInput").value.trim()); refreshKeyBadge(true); renderCounter(); };
   $("#keyDel").onclick = () => { LS.set("key", ""); $("#keyInput").value = ""; refreshKeyBadge(); $("#keyStatus").textContent = ""; };
   $("#dictAdd").onclick = () => { const d = LS.get("dict", []); d.push(["", ""]); LS.set("dict", d); renderDict(); };
-  $("#bgOn").checked = LS.get("bgOn", false); $("#bgOn").onchange = (e) => LS.set("bgOn", e.target.checked);
+  $("#bgOn").checked = LS.get("bgOn", false); $("#bgOn").onchange = (e) => { LS.set("bgOn", e.target.checked); updateBgHint(); };
+  const updateBgHint = () => { const h = $("#bgHint"); if (!h) return; const f = $("#bgFile").files[0];
+    const nm = $("#bgName"); if (nm) nm.textContent = f ? f.name : T("কোনো ফাইল বাছাই করা হয়নি", "No file chosen");
+    h.textContent = f ? "" : ($("#bgOn").checked ? T("মিউজিক চালু আছে, কিন্তু ফাইল বাছাই করা নেই — পেজ reload হলে ফাইল আবার বাছতে হয়।", "Music is on but no file is selected — after a reload the file must be chosen again.") : ""); };
+  $("#bgFile").onchange = updateBgHint; updateBgHint();
   renderTagbar(); renderDict(); applyLang(); refreshKeyBadge(); renderScript(); renderInspector(); renderHistory();
   showTab((location.hash || "#studio").slice(1).replace(/[^a-z]/g, "") || "studio");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});

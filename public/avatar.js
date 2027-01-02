@@ -58,6 +58,7 @@ ${female && f.hijab ? "" : `<ellipse cx="29.5" cy="58" rx="3.5" ry="5" fill="${s
   }
   const cache = new Map();
   window.avatarURL = function (id, gender) {
+    id = String(id || "voice"); gender = gender === "female" || gender === "male" ? gender : "neutral";
     const k = id + "|" + gender; if (cache.has(k)) return cache.get(k);
     const u = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(face(id, gender || "neutral")); cache.set(k, u); return u;
   };

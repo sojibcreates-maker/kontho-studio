@@ -1,9 +1,10 @@
-import { json, pickKey, gemini, errMsg } from "../../lib/gemini.js";
+import { json, pickKey, gemini, geminiError, guardSiteKey } from "../../lib/gemini.js";
 
 // GET /api/voices?search=&language_code=&gender=&type=&page_token=  -> Extended Voice Library + your designed voices
 export async function onRequestGet({ request, env }) {
   const k = pickKey(request, env);
   if (!k) return json({ error: "NO_KEY" }, 401);
+  const blocked = guardSiteKey(request, k); if (blocked) return blocked;
   const u = new URL(request.url);
   const q = new URLSearchParams();
   for (const name of ["search", "language_code", "gender", "type", "pitch", "page_token"]) {
@@ -11,7 +12,7 @@ export async function onRequestGet({ request, env }) {
   }
   q.set("page_size", "60");
   const r = await gemini("/voices?" + q.toString(), k.key, { method: "GET" });
-  if (!r.ok) return json({ error: "GEMINI", message: errMsg(r.body) }, 502);
+  if (!r.ok) return geminiError(r);
   return json(r.body);
 }
 
@@ -33,7 +34,7 @@ export async function onRequestPost({ request, env }) {
     prompted,
   };
   const r = await gemini("/voices", k.key, { method: "POST", body: JSON.stringify({ store: true, voice }) });
-  if (!r.ok) return json({ error: "GEMINI", message: errMsg(r.body) }, 502);
+  if (!r.ok) return geminiError(r);
   const b = r.body.voice || r.body;
   return json({ id: b.id || b.name, display_name: b.display_name, sample: b.sample_audio?.data || null });
 }
@@ -45,6 +46,6 @@ export async function onRequestDelete({ request, env }) {
   const id = new URL(request.url).searchParams.get("id") || "";
   if (!/^voice_[\w-]+$/.test(id)) return json({ error: "BAD_ID" }, 400);
   const r = await gemini("/voices/" + id, k.key, { method: "DELETE" });
-  if (!r.ok) return json({ error: "GEMINI", message: errMsg(r.body) }, 502);
+  if (!r.ok) return geminiError(r);
   return json({ ok: true });
 }

@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>কণ্ঠ স্টুডিও · Kontho Studio — বাংলা AI টেক্সট টু স্পিচ</title>
-<meta name="description" content="৩০টি প্রাকৃতিক AI কণ্ঠ, আনলিমিটেড চরিত্র, লম্বা লেখা, ভয়েস ডিজাইন, MP3/WAV/SRT — সব ফ্রি, নিজের Gemini key দিয়ে।">
-<meta name="theme-color" content="#F7F6F2">
+<meta name="description" content="৩০টি প্রাকৃতিক AI কণ্ঠ, অনেক চরিত্র, লম্বা লেখা, ভয়েস ডিজাইন, MP3/WAV/SRT — নিজের ফ্রি Gemini key দিয়ে (Google-এর ফ্রি quota অনুযায়ী)।">
+<meta name="theme-color" content="#07080c">
 <meta property="og:title" content="কণ্ঠ স্টুডিও · বাংলা AI ভয়েস">
-<meta property="og:description" content="যা লিখবেন, তা-ই শোনাবে। ৩০ কণ্ঠ, আনলিমিটেড চরিত্র, ভয়েস ডিজাইন।">
+<meta property="og:description" content="যা লিখবেন, তা-ই শোনাবে। ৩০ কণ্ঠ, মাল্টি-চরিত্র, ভয়েস ডিজাইন।">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
@@ -39,12 +39,6 @@
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
   <symbol id="i-sub" viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/><path class="a" d="M17 14v6M20 15.5v3"/></symbol>
   <symbol id="i-out" viewBox="0 0 24 24"><path d="M3 12h3l3-7 4 14 3-7h5"/></symbol>
-  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></symbol>
-  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z"/><path d="M4 19V5"/><path class="a" d="M9 8h6M9 12h4"/></symbol>
-  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M6 7h12"/><path d="M6 7l-3 7a3 3 0 0 0 6 0ZM18 7l-3 7a3 3 0 0 0 6 0Z"/></symbol>
-  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></symbol>
-  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/></symbol>
-  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
 </svg>
 
@@ -52,15 +46,12 @@
 <div class="app">
   <!-- ============ SIDEBAR ============ -->
   <aside class="side" id="side">
-    <a class="logo" href="#home"><img src="/icon.svg" alt="" width="34" height="34"><b data-i="brand">কণ্ঠ স্টুডিও</b></a>
-    <button class="nav" data-tab="home"><svg><use href="#i-home"/></svg><span data-i="t_home">হোম</span></button>
+    <a class="logo" href="#studio"><img src="/icon.svg" alt="" width="34" height="34"><b data-i="brand">কণ্ঠ স্টুডিও</b></a>
     <div class="grp" data-i="g_make">তৈরি করুন</div>
     <button class="nav" data-tab="studio"><svg><use href="#i-studio"/></svg><span data-i="t_studio">স্টুডিও</span></button>
-    <button class="nav" data-tab="script"><svg><use href="#i-script"/></svg><span data-i="t_script">মাল্টি-চরিত্র</span><b class="tagai">AI</b></button>
-    <button class="nav" data-tab="book"><svg><use href="#i-book"/></svg><span data-i="t_book">অডিওবুক ও ব্যাচ</span><b class="tagnew" data-i="new">নতুন</b></button>
+    <button class="nav" data-tab="script"><svg><use href="#i-script"/></svg><span data-i="t_script">মাল্টি-চরিত্র</span><b class="tagnew" data-i="new">নতুন</b></button>
     <div class="grp" data-i="g_voice">কণ্ঠ</div>
     <button class="nav" data-tab="voices"><svg><use href="#i-voices"/></svg><span data-i="t_voices">কণ্ঠ হাব</span></button>
-    <button class="nav" data-tab="compare"><svg><use href="#i-scale"/></svg><span data-i="t_compare">কণ্ঠ তুলনা</span><b class="tagnew" data-i="new">নতুন</b></button>
     <button class="nav" data-tab="design"><svg><use href="#i-design"/></svg><span data-i="t_design">ভয়েস ডিজাইন</span></button>
     <div class="grp" data-i="g_tools">টুলস</div>
     <button class="nav" data-tab="convert"><svg><use href="#i-convert"/></svg><span data-i="t_convert">ভিডিও → অডিও</span></button>
@@ -76,7 +67,7 @@
   <div class="main">
     <header class="top">
       <button class="icon-btn only-m" id="menuBtn" aria-label="menu"><svg><use href="#i-menu"/></svg></button>
-      <a class="logo only-m" href="#home"><img src="/icon.svg" alt="" width="30" height="30"><b data-i="brand">কণ্ঠ স্টুডিও</b></a>
+      <a class="logo only-m" href="#studio"><img src="/icon.svg" alt="" width="30" height="30"><b data-i="brand">কণ্ঠ স্টুডিও</b></a>
       <div class="ttl only-d"><div class="crumb" id="crumb"></div><h1 id="pageTitle"></h1></div>
       <div class="top-r">
         <span id="keyBadge" class="badge">—</span>
@@ -86,65 +77,6 @@
     </header>
 
     <main class="content">
-    <!-- ================= HOME ================= -->
-    <section id="tab-home" class="tab home">
-      <div class="hhero">
-        <div class="hh-l">
-          <span class="pillnew"><b data-i="new">নতুন</b><span data-i="h_badge">AI দিয়ে স্ক্রিপ্ট থেকে অটো ভয়েস কাস্টিং</span></span>
-          <h2 class="hh-t"><span data-i="h_t1">আপনার লেখা,</span> <em data-i="h_t2">জীবন্ত কণ্ঠে</em> <span data-i="h_t3">— বাংলায়।</span></h2>
-          <p class="hh-p" data-i="h_p">৩০টি স্বাভাবিক বাংলা কণ্ঠ, আবেগ ও ভঙ্গি নিয়ন্ত্রণ, একাধিক চরিত্রের নাটক আর সাবটাইটেলসহ রিল ভিডিও — সবকিছু এক জায়গায়, বিনামূল্যে।</p>
-          <div class="row hh-cta"><button class="btn-primary" data-goto="studio"><span data-i="h_start">এখনই শুরু করুন</span> →</button><button class="btn-ghost lg" id="hDemoBtn"><svg><use href="#i-play"/></svg><span data-i="h_listen">নমুনা শুনুন</span></button></div>
-          <div class="trust"><span><svg><use href="#i-check"/></svg><span data-i="h_tr1">অক্ষরের সীমা নেই</span></span><span><svg><use href="#i-check"/></svg><span data-i="h_tr2">সাইন-আপ লাগে না</span></span><span><svg><use href="#i-check"/></svg><span data-i="h_tr3">ফাইল আপনার ডিভাইসেই থাকে</span></span></div>
-        </div>
-        <div class="card hdemo">
-          <div class="hd-top"><button class="vsel" data-goto="voices"><img class="av" id="hDemoAv" alt=""><span><b id="hDemoName"></b><small id="hDemoTrait"></small></span></button>
-            <div class="chips sm" id="hDemoMoods"><button class="on" data-m="story" data-i="m_story">গল্প বলা</button><button data-m="news" data-i="m_news">খবর</button><button data-m="ad" data-i="m_ad">বিজ্ঞাপন</button></div></div>
-          <textarea id="hDemoTxt" rows="3">শীতের সকালে কুয়াশা ভেদ করে সূর্য উঠল। গ্রামের মেঠোপথে তখন খেজুর রসের হাঁড়ি নিয়ে ফিরছে গাছিরা। আজ যেন সবকিছুই একটু ধীর।</textarea>
-          <div class="hd-pl"><button class="big" id="hDemoPlay"><svg><use href="#i-play"/></svg></button><div class="wavefake" id="hDemoWave"></div><button class="btn-ghost" data-goto="studio" data-i="h_open">স্টুডিওতে খুলুন</button></div>
-        </div>
-      </div>
-      <div class="hstats"><div><b>৩০+</b><span data-i="h_s1">স্বাভাবিক বাংলা কণ্ঠ</span></div><div><b>১৬</b><span data-i="h_s2">পড়ার ধরন ও আবেগ</span></div><div><b>∞</b><span data-i="h_s3">অক্ষর — লম্বা লেখা অটো ভাগ</span></div><div><b>৬</b><span data-i="h_s4">এক্সপোর্ট: MP3 · WAV · SRT · VTT · TXT · ভিডিও</span></div></div>
-
-      <div class="hsec"><div class="eyebrow" data-i="h_e1">ব্যবহার</div><h3 data-i="h_uses">কী কী বানাতে পারবেন</h3>
-        <div class="uses">
-          <button class="card use" data-goto="studio"><i class="ib c1"><svg><use href="#i-video"/></svg></i><b data-i="u1">ইউটিউব ও রিলস</b><span data-i="u1p">ভয়েস-ওভার বানিয়ে সাবটাইটেলসহ ভার্টিক্যাল ভিডিও হিসেবে নামিয়ে নিন।</span></button>
-          <button class="card use" data-goto="book"><i class="ib c2"><svg><use href="#i-book"/></svg></i><b data-i="u2">অডিওবুক ও গল্প</b><span data-i="u2p">পুরো বই পেস্ট করুন — অধ্যায় ধরে ভাগ হবে, প্রতিটি আলাদা ফাইলে।</span></button>
-          <button class="card use" data-goto="script"><i class="ib c3"><svg><use href="#i-script"/></svg></i><b data-i="u3">অডিও নাটক</b><span data-i="u3p">স্ক্রিপ্ট পেস্ট করলেই AI চরিত্র চিনে, প্রত্যেককে মানানসই কণ্ঠ দেয়।</span></button>
-          <button class="card use" data-goto="studio"><i class="ib c4"><svg><use href="#i-spark"/></svg></i><b data-i="u4">বিজ্ঞাপন ও প্রোমো</b><span data-i="u4p">উচ্ছ্বসিত, আত্মবিশ্বাসী ভঙ্গিতে অ্যাড — ব্যাকগ্রাউন্ড মিউজিকসহ।</span></button>
-          <button class="card use" data-goto="studio"><i class="ib c5"><svg><use href="#i-dict"/></svg></i><b data-i="u5">শিক্ষা ও টিউটোরিয়াল</b><span data-i="u5p">পরিষ্কার, ধীর উচ্চারণে লেকচার ও কোর্স কনটেন্ট।</span></button>
-          <button class="card use" data-goto="book"><i class="ib c6"><svg><use href="#i-out"/></svg></i><b data-i="u6">ব্যাচে অনেক অডিও</b><span data-i="u6p">প্রতি লাইনে একটি করে — নোটিফিকেশন, IVR, প্রশ্নব্যাংক একসাথে।</span></button>
-        </div></div>
-
-      <div class="hsec"><div class="eyebrow" data-i="h_e2">কীভাবে কাজ করে</div><h3 data-i="h_steps">তিন ধাপে তৈরি</h3>
-        <div class="steps3">
-          <div class="card st3"><small>০১</small><b data-i="st1">ফ্রি key যোগ করুন</b><span data-i="st1p">Google AI Studio থেকে এক মিনিটে ফ্রি key নিন। key শুধু আপনার ব্রাউজারে থাকে।</span><button class="mini-note link" data-goto="settings" data-i="st1b">key যোগ করুন →</button></div>
-          <div class="card st3"><small>০২</small><b data-i="st2">লিখুন, কণ্ঠ বাছুন</b><span data-i="st2p">লেখা বা স্ক্রিপ্ট দিন, কণ্ঠ ও পড়ার ধরন বেছে নিন, চাইলে হাসি-বিরতি যোগ করুন।</span><span class="mini-note" data-i="st2b">সংখ্যা নিজে থেকেই বাংলায় পড়া হয় — ১২৫ → একশো পঁচিশ</span></div>
-          <div class="card st3"><small>০৩</small><b data-i="st3">শুনুন ও ডাউনলোড</b><span data-i="st3p">কয়েক সেকেন্ডে অডিও তৈরি। MP3, WAV, সাবটাইটেল বা রিল ভিডিও — যা দরকার।</span><span class="mini-note" data-i="st3b">সব ইতিহাস এই ডিভাইসেই সেভ থাকে</span></div>
-        </div></div>
-
-      <div class="hsec"><div class="eyebrow" data-i="h_e3">কণ্ঠসমূহ</div><div class="hsh"><h3 data-i="h_voices">আপনার পছন্দের কণ্ঠ খুঁজুন</h3><button class="link" data-goto="voices" data-i="allvoices">সব কণ্ঠ →</button></div>
-        <div class="hvoices" id="hVoices"></div></div>
-
-      <div class="hsec"><div class="eyebrow" data-i="h_e4">ফিচার</div><h3 data-i="h_feat">পেশাদার কাজের জন্য যা যা লাগে</h3>
-        <div class="feat">
-          <button class="card f big" data-goto="script"><span class="tagai">AI</span><b data-i="f1">স্ক্রিপ্ট থেকে অটো কাস্টিং</b><span data-i="f1p">নাটক বা গল্প পেস্ট করুন। AI চরিত্র, লিঙ্গ, বয়স ও মেজাজ বুঝে প্রতিটি লাইন সঠিক কণ্ঠে বসায়। যেকোনো লাইন আলাদা করে আবার বানানো যায়।</span><div class="fcast" id="hCast"></div></button>
-          <button class="card f" data-goto="studio"><svg class="fi c1"><use href="#i-video"/></svg><b data-i="f2">রিল ভিডিও এক্সপোর্ট</b><span data-i="f2p">অডিও + শব্দ ধরে হাইলাইট হওয়া সাবটাইটেল, ৯:১৬ ভিডিও — সরাসরি ফেসবুক/টিকটকে।</span></button>
-          <button class="card f" data-goto="compare"><svg class="fi c2"><use href="#i-scale"/></svg><b data-i="f3">কণ্ঠ তুলনা</b><span data-i="f3p">একই লাইন ৩টি কণ্ঠে পাশাপাশি শুনে সেরাটা বাছুন।</span></button>
-          <button class="card f" data-goto="book"><svg class="fi c3"><use href="#i-book"/></svg><b data-i="f4">অডিওবুক মোড</b><span data-i="f4p">অধ্যায় শনাক্ত করে প্রতিটি আলাদা ফাইল, বা সব একসাথে এক ফাইলে।</span></button>
-          <button class="card f" data-goto="design"><svg class="fi c4"><use href="#i-design"/></svg><b data-i="f5">নিজের কণ্ঠ ডিজাইন</b><span data-i="f5p">বর্ণনা লিখে একদম নতুন কণ্ঠ তৈরি করুন, বা পুরোনো কণ্ঠ রিমিক্স করুন।</span></button>
-        </div></div>
-
-      <div class="hsec"><div class="eyebrow" data-i="h_e5">প্রশ্নোত্তর</div><h3 data-i="h_faq">সাধারণ প্রশ্ন</h3>
-        <div class="faq">
-          <details class="card"><summary data-i="q1">এটা কি সত্যিই ফ্রি?</summary><p data-i="a1">হ্যাঁ। আপনার নিজের ফ্রি Gemini key দিয়ে চলে। Google-এর ফ্রি সীমার মধ্যে কোনো খরচ নেই, আমাদেরও কোনো চার্জ নেই।</p></details>
-          <details class="card"><summary data-i="q2">আমার লেখা বা অডিও কি কোথাও সেভ হয়?</summary><p data-i="a2">না। লেখা সরাসরি Google-এ যায় অডিও বানাতে; ইতিহাস শুধু আপনার ব্রাউজারে (IndexedDB) থাকে। আমাদের সার্ভারে কিছুই রাখা হয় না।</p></details>
-          <details class="card"><summary data-i="q3">কোনো শব্দ ভুল উচ্চারণ হলে কী করব?</summary><p data-i="a3">“উচ্চারণ অভিধান”-এ শব্দটি আর যেভাবে পড়বে তা লিখে দিন — যেমন AI → এআই। সব জায়গায় কাজ করবে।</p></details>
-          <details class="card"><summary data-i="q4">লম্বা লেখা বা বই কি একবারে বানানো যায়?</summary><p data-i="a4">হ্যাঁ। লম্বা লেখা নিজে থেকেই ভাগ করে বানানো হয়। পুরো বইয়ের জন্য “অডিওবুক ও ব্যাচ” ব্যবহার করুন — অধ্যায় ধরে আলাদা ফাইল পাবেন।</p></details>
-          <details class="card"><summary data-i="q5">বানানো অডিও কি ইউটিউব বা ব্যবসায় ব্যবহার করা যাবে?</summary><p data-i="a5">সাধারণত হ্যাঁ, Google Gemini API-এর শর্ত মেনে। তবে কারও কণ্ঠ নকল করা বা প্রতারণার কাজে ব্যবহার করবেন না।</p></details>
-          <details class="card"><summary data-i="q6">ফোনে কি অ্যাপের মতো ইনস্টল করা যায়?</summary><p data-i="a6">হ্যাঁ। ব্রাউজারের মেনু থেকে “Add to Home screen” চাপুন — অ্যাপের মতো খুলবে।</p></details>
-        </div></div>
-    </section>
-
     <!-- ================= STUDIO ================= -->
     <section id="tab-studio" class="tab">
       <div class="studio">
@@ -157,7 +89,6 @@
             <textarea id="txt" data-ph="ph_txt" placeholder="এখানে লিখুন বা পেস্ট করুন… লম্বা লেখা হলেও সমস্যা নেই, আমরা নিজে থেকে ভাগ করে বানাব।"></textarea>
             <div class="ed-foot"><span id="counter">০ অক্ষর</span><span id="chunkInfo"></span><button id="clearTxt" class="link" data-i="clear">মুছুন</button></div>
           </div>
-          <div id="numHint" class="hint hide"><svg><use href="#i-spark"/></svg><span></span></div>
           <div id="progress" class="progress hide"><div></div><span></span></div>
           <div id="out" class="card out hide"></div>
           <div class="genbar">
@@ -185,6 +116,7 @@
             <label class="sl"><span class="l"><span data-i="pace">গতি</span><output id="paceOut"></output></span><input type="range" id="pace" min="0" max="4" step="1" value="2"></label>
             <label class="sl"><span class="l"><span data-i="pitch">পিচ</span><output id="pitchOut"></output></span><input type="range" id="pitch" min="0" max="4" step="1" value="2"></label>
             <label class="sl"><span class="l"><span data-i="energy">এনার্জি</span><output id="energyOut"></output></span><input type="range" id="energy" min="0" max="4" step="1" value="2"></label>
+            <p class="muted small" data-i="finehint">গতি/পিচ/এনার্জি AI-কে দেওয়া নির্দেশনা — কণ্ঠে তার ছাপ পড়ে, তবে হুবহু মাপমতো বদলায় না। নিশ্চিত গতি বদলাতে “এক্সপোর্ট স্পিড” ব্যবহার করুন।</p>
           </div>
           <div class="card sec">
             <div class="sh"><span data-i="output">আউটপুট</span></div>
@@ -192,7 +124,6 @@
             <label class="sl"><span class="l"><span data-i="vol">ভলিউম</span><output id="volOut">100%</output></span><input type="range" id="vol" min="0.3" max="2" step="0.05" value="1"></label>
             <label class="tg"><span data-i="trim">নীরবতা ছাঁটুন</span><input type="checkbox" id="optTrim" checked><i></i></label>
             <label class="tg"><span data-i="norm">ভলিউম নরমালাইজ</span><input type="checkbox" id="optNorm" checked><i></i></label>
-            <label class="tg"><span data-i="usenums">সংখ্যা বাংলায় পড়ুন</span><input type="checkbox" id="optNums" checked><i></i></label>
             <label class="tg"><span data-i="usedict">উচ্চারণ অভিধান</span><input type="checkbox" id="optDict" checked><i></i></label>
             <label class="tg"><span data-i="bgon">ব্যাকগ্রাউন্ড মিউজিক</span><input type="checkbox" id="bgOn"><i></i></label>
           </div>
@@ -232,7 +163,7 @@
       </div>
       <div id="progress2" class="progress hide"><div></div><span></span></div>
       <div id="out2" class="card out hide"></div>
-      <div class="genbar"><button id="genScript" class="btn-primary"><svg><use href="#i-play"/></svg><span data-i="genscene">পুরো দৃশ্য বানান</span></button><span class="muted small only-d" data-i="scripthint">শুধু বদলানো লাইনগুলো আবার বানানো হয়</span></div>
+      <div class="genbar"><button id="genScript" class="btn-primary"><svg><use href="#i-play"/></svg><span data-i="genscene">পুরো দৃশ্য বানান</span></button><button id="stopScript" class="btn-ghost hide" data-i="stop">থামান</button><span class="muted small only-d" data-i="scripthint">শুধু বদলানো লাইনগুলো আবার বানানো হয়</span></div>
     </section>
 
     <!-- ================= VOICE HUB ================= -->
@@ -264,36 +195,6 @@
         </div>
         <div id="libList" class="vgrid"></div>
         <button id="libMore" class="btn-ghost hide" data-i="more">আরো</button>
-      </div>
-    </section>
-
-    <!-- ================= COMPARE ================= -->
-    <section id="tab-compare" class="tab">
-      <div class="narrow wide2">
-        <div class="card pad">
-          <p class="muted" data-i="cmp_p">একই লাইন তিনটি কণ্ঠে বানিয়ে পাশাপাশি শুনুন, তারপর পছন্দেরটা স্টুডিওতে বসিয়ে দিন।</p>
-          <label class="fld"><span data-i="cmp_txt">লাইন</span><textarea id="cmpTxt" rows="2">আসসালামু আলাইকুম। আজ আপনাদের শোনাব এক অসাধারণ গল্প, মন দিয়ে শুনবেন কিন্তু!</textarea></label>
-          <div class="grid3" id="cmpSel"></div>
-          <label class="fld"><span data-i="mood">পড়ার ধরন</span><select id="cmpMood"></select></label>
-          <button id="cmpBtn" class="btn-primary"><svg><use href="#i-scale"/></svg><span data-i="cmp_go">তুলনা করুন</span></button>
-        </div>
-        <div id="cmpOut" class="cmpgrid"></div>
-      </div>
-    </section>
-
-    <!-- ================= AUDIOBOOK & BATCH ================= -->
-    <section id="tab-book" class="tab">
-      <div class="narrow wide2">
-        <div class="seg wide" id="bookSeg"><button class="on" data-m="book" data-i="bk_book">📚 অডিওবুক (অধ্যায় ধরে)</button><button data-m="batch" data-i="bk_batch">🗂 ব্যাচ (প্রতি লাইন একটি ফাইল)</button></div>
-        <div class="card pad">
-          <p class="muted small" id="bookHelp"></p>
-          <textarea id="bookTxt" rows="10"></textarea>
-          <div class="ed-foot plain"><span id="bookInfo"></span><button class="link" id="bookExample" data-i="bk_ex">উদাহরণ বসান</button></div>
-          <div class="bookvoice"><span data-i="bk_uses">কণ্ঠ ও ধরন স্টুডিওর মতোই:</span> <b id="bookVoice"></b> <button class="link" data-goto="studio" data-i="bk_change">বদলান →</button></div>
-          <div class="row"><button id="bookBtn" class="btn-primary"><svg><use href="#i-play"/></svg><span data-i="bk_go">সব বানান</span></button><button id="bookStop" class="btn-ghost hide" data-i="stop">থামান</button><button id="bookAll" class="btn-ghost hide"><svg><use href="#i-down"/></svg><span data-i="bk_all">সব এক MP3-এ</span></button></div>
-          <div id="progress4" class="progress hide"><div></div><span></span></div>
-        </div>
-        <div id="bookList" class="hlist"></div>
       </div>
     </section>
 
@@ -348,6 +249,7 @@
     <section id="tab-dict" class="tab">
       <div class="narrow">
         <div class="card pad">
+          <h2 data-i="dict_h">উচ্চারণ অভিধান</h2>
           <p class="muted" data-i="dict_p">যে শব্দ ভুল উচ্চারণ হয়, তার বদলে কী পড়বে লিখুন। স্টুডিও আর মাল্টি-চরিত্র দুই জায়গাতেই কাজ করে।</p>
           <div class="dicthead"><span data-i="word">শব্দ</span><span data-i="readas">যেভাবে পড়বে</span><span></span></div>
           <div id="dictList"></div>
@@ -358,6 +260,7 @@
 
     <!-- ================= HISTORY ================= -->
     <section id="tab-history" class="tab">
+      <h2 data-i="hist_h">আপনার ভয়েস — এই ব্রাউজারে সেভ থাকে</h2>
       <div class="filters">
         <label class="search"><svg><use href="#i-search"/></svg><input id="hSearch" data-ph="ph_hsearch" placeholder="ইতিহাসে খুঁজুন…"></label>
         <button id="hClear" class="btn-ghost danger" data-i="clearall">সব মুছুন</button>
@@ -370,7 +273,7 @@
     <section id="tab-settings" class="tab">
       <div class="narrow">
         <div class="card pad">
-          <div class="sh"><span><svg class="ic"><use href="#i-key"/></svg> <span data-i="key_h">নিজের ফ্রি Gemini key — আনলিমিটেড</span></span></div>
+          <div class="sh"><span><svg class="ic"><use href="#i-key"/></svg> <span data-i="key_h">নিজের ফ্রি Gemini key</span></span></div>
           <ol class="steps">
             <li data-i="k1">aistudio.google.com/apikey খুলুন (Google দিয়ে লগইন)</li>
             <li data-i="k2">“Create API key” চাপুন, কপি করুন</li>
@@ -380,12 +283,14 @@
           <div class="keyrow"><input id="keyInput" type="password" placeholder="AIza…" autocomplete="off"><button id="keyShow" class="btn-ghost">👁</button></div>
           <div class="row"><button id="keySave" class="btn-primary sm" data-i="savetest">সেভ ও পরীক্ষা</button><button id="keyDel" class="btn-ghost danger" data-i="delkey">key মুছুন</button></div>
           <p id="keyStatus" class="small"></p>
-          <p class="muted small" data-i="keyNote">key শুধু আপনার ব্রাউজারে থাকে। প্রতিটি অনুরোধে এটি সরাসরি Google-এ যায়; আমাদের সার্ভারে কিছুই সেভ হয় না।</p>
+          <p class="muted small" data-i="keyNote">key আপনার ব্রাউজারেই সেভ থাকে। প্রতিটি অনুরোধে এটি এই সাইটের সার্ভার হয়ে Google-এ যায়; সার্ভারে key সেভ বা লগ করা হয় না। ব্যবহার Google-এর ফ্রি quota অনুযায়ী।</p>
         </div>
         <div class="card pad">
           <div class="sh"><span><svg class="ic"><use href="#i-music"/></svg> <span data-i="bg_h">ব্যাকগ্রাউন্ড মিউজিক</span></span></div>
           <p class="muted small" data-i="bg_p">একটি মিউজিক ফাইল দিন; স্টুডিওর আউটপুট প্যানেলে “ব্যাকগ্রাউন্ড মিউজিক” চালু থাকলে কণ্ঠের নিচে ফেড সহ মিশে যাবে।</p>
-          <input type="file" id="bgFile" accept="audio/*">
+          <div class="row"><label class="btn-ghost" for="bgFile">🎵 <span data-i="bgchoose">মিউজিক ফাইল বাছুন</span></label><span class="muted small" id="bgName" data-i="nofile">কোনো ফাইল বাছাই করা হয়নি</span></div>
+          <input type="file" id="bgFile" accept="audio/*" hidden>
+          <p class="muted small" id="bgHint"></p>
           <label class="sl"><span class="l"><span data-i="bgvol">মিউজিক ভলিউম</span><output id="bgVolOut">15%</output></span><input type="range" id="bgVol" min="0" max="0.6" step="0.01" value="0.15"></label>
         </div>
         <div class="card pad">
@@ -400,9 +305,9 @@
 
 <!-- mobile bottom nav -->
 <nav class="bottom" id="bottomNav">
-  <button data-tab="home"><svg><use href="#i-home"/></svg><span data-i="t_home">হোম</span></button>
+  <button data-tab="studio"><svg><use href="#i-studio"/></svg><span data-i="t_studio">স্টুডিও</span></button>
+  <button data-tab="script"><svg><use href="#i-script"/></svg><span data-i="b_script">চরিত্র</span></button>
   <button data-tab="voices"><svg><use href="#i-voices"/></svg><span data-i="b_voices">কণ্ঠ</span></button>
-  <button data-tab="studio" class="fab"><span class="fabi"><svg><use href="#i-studio"/></svg></span><span data-i="t_studio">স্টুডিও</span></button>
   <button data-tab="history"><svg><use href="#i-history"/></svg><span data-i="t_history">ইতিহাস</span></button>
   <button id="moreBtn"><svg><use href="#i-menu"/></svg><span data-i="b_more">আরো</span></button>
 </nav>
@@ -449,26 +354,9 @@
   </form>
 </dialog>
 
-<dialog id="reelDlg">
-  <form method="dialog" class="card">
-    <h3><svg class="ic"><use href="#i-video"/></svg> <span data-i="reel_h">রিল ভিডিও (৯:১৬)</span></h3>
-    <div class="reelwrap">
-      <canvas id="reelCanvas"></canvas>
-      <div>
-        <p class="muted small" data-i="reel_p">অডিওর সাথে শব্দ ধরে হাইলাইট হওয়া সাবটাইটেল আর ওয়েভফর্মসহ ভার্টিক্যাল ভিডিও। ফেসবুক রিলস, টিকটক, ইউটিউব শর্টসের জন্য।</p>
-        <div class="sh" style="margin:12px 0 8px"><span data-i="reel_style">ব্যাকগ্রাউন্ড</span></div>
-        <div class="chips" id="reelStyles"><button type="button" data-s="dark" data-i="rs_dark">গাঢ়</button><button type="button" data-s="sunset" data-i="rs_sunset">সূর্যাস্ত</button><button type="button" data-s="ocean" data-i="rs_ocean">সমুদ্র</button><button type="button" data-s="paper" data-i="rs_paper">কাগজ</button></div>
-        <p class="small" id="reelStatus" style="margin:14px 0"></p>
-        <div class="row"><button type="button" id="reelGo" class="btn-primary sm"><svg><use href="#i-down"/></svg><span data-i="reel_go">ভিডিও বানান ও নামান</span></button><button value="close" class="btn-ghost" data-i="close">বন্ধ</button></div>
-      </div>
-    </div>
-  </form>
-</dialog>
-
 <div id="toast" class="toast"></div>
-<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js" defer></script>
+<script src="/lame.min.js" defer></script>
 <script src="/avatar.js" defer></script>
 <script src="/app.js" defer></script>
-<script src="/v3.js" defer></script>
 </body>
 </html>
