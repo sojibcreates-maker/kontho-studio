@@ -164,7 +164,7 @@
       el.innerHTML = `<div class="cs-who"><button class="cs-av" title="${T("কণ্ঠ বদলান", "Change voice")}"><img src="${avatarURL(v.id, v.g)}" alt=""></button><div><input class="cs-lbl" maxlength="24" placeholder="${T("নাম", "Name")}"><small></small></div></div>
         <div class="cs-txt"><textarea rows="1" placeholder="${T("এখানে লিখুন…", "Write here…")}"></textarea><div class="cs-meta"><span class="cs-mood"></span><span class="cs-n"></span></div></div>
         <div class="cs-act"><button class="cs-st ${st}" title="${T("বানান / শুনুন", "Make / listen")}">${st === "run" ? '<i class="spin"></i>' : st === "ok" ? '<svg><use href="#i-play"/></svg>' : st === "err" ? "!" : bnNum(i + 1)}</button>
-          <div class="cs-more"><button class="cs-mb" title="${T("আরো", "More")}">⋯</button><div class="cs-menu hide"><button data-a="regen">↻ ${T("আবার বানান", "Remake")}</button><button data-a="dup">⧉ ${T("কপি", "Duplicate")}</button><button data-a="up">↑ ${T("উপরে", "Move up")}</button><button data-a="down">↓ ${T("নিচে", "Move down")}</button><button data-a="del" class="danger">✕ ${T("মুছুন", "Delete")}</button></div></div></div>`;
+          <div class="cs-more"><button class="cs-mb" title="${T("আরো", "More")}">⋯</button><div class="cs-menu hide"><button data-a="regen">↻ ${T("আবার বানান", "Remake")}</button><button data-a="dup">⊕ ${T("কপি", "Duplicate")}</button><button data-a="up">↑ ${T("উপরে", "Move up")}</button><button data-a="down">↓ ${T("নিচে", "Move down")}</button><button data-a="del" class="danger">✕ ${T("মুছুন", "Delete")}</button></div></div></div>`;
       $(".cs-lbl", el).value = b.label; $("small", el).textContent = vName(v) + (v.ext ? " · " + (v.desc || "").split(" · ")[0] : "");
       $(".cs-mood", el).textContent = lang === "en" ? m[2] : m[1];
       const ta = $("textarea", el); ta.value = b.text; $(".cs-n", el).textContent = bnNum(b.text.length) + T(" অক্ষর", " chars");
@@ -268,20 +268,21 @@
   }
   function waveHTML(a) { const n = 28, step = Math.floor(a.length / n) || 1; let peak = 0.0001; const v = []; for (let i = 0; i < n; i++) { let m = 0; for (let j = 0; j < step; j += 40) m = Math.max(m, Math.abs(a[i * step + j] || 0)); v.push(m); peak = Math.max(peak, m); } return v.map((m) => `<i style="height:${12 + (m / peak) * 80}%"></i>`).join(""); }
 
+  window.KS = { render: () => render() };
   /* ---------- theme: studio is always dark ---------- */
   const _showTab = showTab;
   showTab = function (name, push) {
     _showTab(name, push);
     const on = curTab === "studio";
     document.body.classList.toggle("cs-on", on);
-    if (on) { document.documentElement.classList.remove("light"); render(); }
-    else { document.body.classList.remove("cs-sheet"); if (LS.get("theme", "light") === "light") document.documentElement.classList.add("light"); }
+    if (on) { if (window.KA) KA.show(); else render(); }
+    else document.body.classList.remove("cs-sheet");
   };
   const _pickVoice = pickVoice;
   pickVoice = function (id) { _pickVoice(id); };
   document.addEventListener("DOMContentLoaded", () => {
     shell();
-    if (curTab === "studio") { document.body.classList.add("cs-on"); document.documentElement.classList.remove("light"); render(); }
+    if (curTab === "studio") { document.body.classList.add("cs-on"); if (window.KA) KA.show(); else render(); }
     document.addEventListener("keydown", (e) => { if (curTab === "studio" && e.code === "Space" && !e.target.closest("textarea,input,select,button")) { e.preventDefault(); togglePlay(); } });
   });
 })();

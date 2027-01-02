@@ -738,7 +738,7 @@ function renderLines() {
   script.lines.forEach((l, i) => {
     const el = document.createElement("div"); el.className = "line"; el.dataset.id = l.id;
     el.innerHTML = `<select class="lc"></select><textarea rows="2"></textarea><input class="ls" placeholder="${T("মেজাজ (ঐচ্ছিক)", "mood (optional)")}">
-      <div class="acts"><button data-a="play" title="${T("শুনুন", "Play")}"><svg><use href="#i-play"/></svg></button><button data-a="regen" title="${T("এই লাইন আবার বানান", "Re-make this line")}"><svg><use href="#i-regen"/></svg></button><button data-a="up">↑</button><button data-a="down">↓</button><button data-a="dup">⧉</button><button data-a="del" class="danger">✕</button></div>`;
+      <div class="acts"><button data-a="play" title="${T("শুনুন", "Play")}"><svg><use href="#i-play"/></svg></button><button data-a="regen" title="${T("এই লাইন আবার বানান", "Re-make this line")}"><svg><use href="#i-regen"/></svg></button><button data-a="up">↑</button><button data-a="down">↓</button><button data-a="dup">⊕</button><button data-a="del" class="danger">✕</button></div>`;
     const sel = $(".lc", el); script.chars.forEach((c) => sel.add(new Option(c.name, c.id, false, c.id === l.c)));
     sel.onchange = () => { l.c = sel.value; saveScript(); };
     const ta = $("textarea", el); ta.value = l.text; ta.oninput = () => { l.text = ta.value; saveScript(); stats(); };
