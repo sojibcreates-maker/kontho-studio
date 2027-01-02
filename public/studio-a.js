@@ -25,6 +25,7 @@
               <div><div class="as-lbl">${T("গতি", "Pace")}</div><div class="as-seg sm" id="asPace"><button data-v="1">${T("ধীর", "Slow")}</button><button data-v="2">${T("স্বাভাবিক", "Normal")}</button><button data-v="3">${T("দ্রুত", "Fast")}</button></div></div>
               <div><div class="as-lbl">${T("মডেল", "Model")}</div><div class="as-seg sm" id="asModel"><button data-v="gemini-3.8-flash-tts">3.8 Flash</button><button data-v="gemini-3.8-flash-lite-tts">Lite</button></div></div>
             </div>
+            <button class="am-key" type="button"><svg><use href="#i-key"/></svg>${T("ভয়েস বানাতে আগে API key বসান", "Add an API key to make voices")}<b>${T("বসান", "Add")} ›</b></button>
             <div class="as-gen"><div class="as-slot-gen"></div><div class="as-gmeta"><small id="asGMeta"></small><div class="as-slot-prog"></div></div></div>
           </div>
           <div class="as-card hide" id="asCardM">
@@ -39,12 +40,13 @@
               <div><div class="as-lbl">${T("গতি", "Pace")}</div><div class="as-seg sm" id="amPace"><button data-v="1">${T("ধীর", "Slow")}</button><button data-v="2">${T("স্বাভাবিক", "Normal")}</button><button data-v="3">${T("দ্রুত", "Fast")}</button></div></div>
               <div><div class="as-lbl">${T("মডেল", "Model")}</div><div class="as-seg sm" id="amModel"><button data-v="gemini-3.8-flash-tts">3.8 Flash</button><button data-v="gemini-3.8-flash-lite-tts">Lite</button></div></div>
             </div>
+            <button class="am-key" type="button"><svg><use href="#i-key"/></svg>${T("ভয়েস বানাতে আগে API key বসান", "Add an API key to make voices")}<b>${T("বসান", "Add")} ›</b></button>
             <div class="as-gen"><button class="am-gen" id="amGen"><svg><use href="#i-play"/></svg><span></span></button><button class="am-stop hide" id="amStop">■ ${T("থামান", "Stop")}</button></div>
             <div class="am-prog hide" id="amProg"><i></i><span></span></div>
           </div>
           <div class="as-card am-out hide" id="amOut"></div>
           <div class="as-slot-out"></div>
-          <button class="as-key" data-goto="settings"><span class="k"><svg><use href="#i-key"/></svg></span><span><b>${T("নিজের key — আনলিমিটেড", "Your own key — unlimited")}</b><small>${T("Gemini, Cartesia, ElevenLabs বা কাস্টম API", "Gemini, Cartesia, ElevenLabs or a custom API")}</small></span><span class="go">›</span></button>
+          <button class="as-key" type="button"><span class="k"><svg><use href="#i-key"/></svg></span><span><b>${T("নিজের key — আনলিমিটেড", "Your own key — unlimited")}</b><small>${T("Gemini, Cartesia, ElevenLabs বা কাস্টম API", "Gemini, Cartesia, ElevenLabs or a custom API")}</small></span><span class="go">›</span></button>
         </div>
         <div class="as-right">
           <div class="as-mood"><b>${T("কেমন মেজাজ?", "What mood?")}</b><span>${T("শান্ত", "Calm")}</span><div class="as-trk"><input type="range" id="asEnergy" min="0" max="100" step="25"><em id="asEnergyOut"></em></div><span>${T("প্রাণবন্ত", "Lively")}</span></div>
@@ -201,6 +203,7 @@
 দাদু (গম্ভীর): [দীর্ঘশ্বাস] ঠিক আছে, তবে ভয় পেলে চলবে না।
 আনিকা (ফিসফিস): রাফি, তুই কিন্তু রাতে একা বাথরুমে যাবি না!`;
 
+  const HEADWORDS = /^(চরিত্র\S*|সংলাপ|স্ক্রিপ্ট|শিরোনাম|দৃশ্য\s*\S*|নিয়ম|নোট|টীকা|title|scene|characters?|cast|script|dialogues?|note)$/i;
   function cleanName(s) { return s.replace(/[*_#>`~"“”]/g, "").replace(/^[\s\-–—•·\d০-৯.)]+/, "").trim(); }
   function conv(text) {
     return text.replace(/\*\*|__|`/g, "")
@@ -220,13 +223,18 @@
     const rows = raw.replace(/\r/g, "").split("\n");
     const cast = new Map(), lines = [], warns = []; let sec = "", last = null;
     rows.forEach((row0, i) => {
-      const row = row0.replace(/\*\*/g, "").trim(); if (!row) return;
-      if (/^#*\s*(চরিত্র(?:\s*তালিকা)?|characters?|cast)\s*[:：]?\s*$/i.test(row)) { sec = "cast"; return; }
-      if (/^#*\s*(সংলাপ|স্ক্রিপ্ট|script|dialogue)\s*[:：]?\s*$/i.test(row)) { sec = "dlg"; return; }
-      if (sec === "cast") { const m = row.match(/^(.{1,30}?)\s*[—–\-:：]\s*(.+)$/); if (m) { const name = cleanName(m[1]); cast.set(name, { name, ...parseInfo(m[2]), desc: m[2].trim() }); return; } }
+      let row = row0.replace(/[\u200b-\u200d\ufeff]/g, "").replace(/\u00a0/g, " ").replace(/\*\*|__/g, "").replace(/^\s*#+\s*/, "").trim(); if (!row) return;
+      const addCast = (nm, desc) => { const name = cleanName(nm); if (name && !HEADWORDS.test(name)) cast.set(name, { name, ...parseInfo(desc), desc: desc.trim() }); };
+      const hc = row.match(/^(চরিত্র(?:সমূহ|গুলো|গুলি)?(?:\s*তালিকা)?|characters?|cast)\s*(?:[(（][^)）]*[)）])?\s*[:：]?\s*(.*)$/i);
+      if (hc) { sec = "cast"; const rest = hc[2].trim(); if (rest) { const m = rest.match(/^(.{1,30}?)\s*[—–-]\s*(.+)$/); if (m) addCast(m[1], m[2]); } return; }
+      const hd = row.match(/^(সংলাপ|স্ক্রিপ্ট|script|dialogues?)\s*(?:[(（][^)）]*[)）])?\s*[:：]?\s*(.*)$/i);
+      if (hd) { sec = "dlg"; if (!hd[2].trim()) return; row = hd[2].trim(); }
+      if (/^(শিরোনাম|নাম|title|দৃশ্য|scene|অঙ্ক|পর্ব)\s*[\d০-৯]*\s*[:：\-—–]?/i.test(row) && !/^নাম\s/.test(row) && row.length < 60 && !/[।!?]$/.test(row)) return;
+      const cl = row.match(/^(.{1,30}?)\s*[—–-]\s*((?:নারী|পুরুষ|মহিলা|ছেলে|মেয়ে|female|male)\b.*)$/i) || (sec === "cast" && row.match(/^([^:：]{1,30}?)\s*[—–\-:：]\s*(.+)$/));
+      if (cl) { addCast(cl[1], cl[2]); return; }
       const m = row.match(/^([^:：\n]{1,30}?)\s*(?:[(（]([^)）]{1,20})[)）])?\s*[:：]\s*(.+)$/);
       if (m && cleanName(m[1]) && !/\s{2,}/.test(m[1]) && cleanName(m[1]).split(/\s+/).length <= 3) {
-        const name = cleanName(m[1]); const text = conv(m[3]); if (!text) return;
+        const name = cleanName(m[1]); const text = conv(m[3]); if (!text || HEADWORDS.test(name)) return;
         lines.push({ name, mood: (m[2] || "").trim(), text }); last = lines[lines.length - 1];
       } else if (last) { last.text += " " + conv(row); warns.push(i + 1); }
       else if (row.length > 2 && !/[:：]\s*$/.test(row)) { lines.push({ name: T("কথক", "Narrator"), mood: "গল্প বলা", text: conv(row), pre: true }); last = lines[lines.length - 1]; }
@@ -417,4 +425,55 @@
 (function () {
   const h = document.documentElement; h.classList.add("light", "ta");
   document.addEventListener("DOMContentLoaded", () => { ["#themeBtn", "#themeBtn2"].forEach((s) => { const b = document.querySelector(s); if (b) { b.onclick = null; b.style.display = "none"; } }); h.classList.add("light", "ta"); });
+})();
+/* Quick "API key" button + dialog (top bar, studio, sidebar plan card). */
+(function () {
+  function keyDlg() {
+    let d = document.getElementById("keyDlg");
+    if (!d) {
+      d = document.createElement("dialog"); d.id = "keyDlg"; d.className = "sp-dlg";
+      d.innerHTML = `<div class="sp">
+        <div class="sp-h"><div><b>${T("API key বসান", "Add API key")}</b><small>${T("key শুধু আপনার ব্রাউজারে থাকে — আমাদের সার্ভারে সেভ হয় না", "The key stays in your browser — never stored on our server")}</small></div><button class="sp-x" data-x>✕</button></div>
+        <div class="kd-card"><div class="kd-t"><span class="kd-ic g">G</span><div><b>Google Gemini</b><small>${T("ফ্রি · সব বাংলা কণ্ঠ এটা দিয়েই চলে", "Free · powers all the Bangla voices")}</small></div><span class="kd-st" id="kdSt"></span></div>
+          <ol class="kd-steps"><li>${T("নিচের লিংকে গিয়ে Google দিয়ে লগইন করুন", "Open the link below and sign in with Google")}</li><li>${T("“Create API key” চাপুন, key কপি করুন", "Press “Create API key” and copy it")}</li><li>${T("এখানে পেস্ট করে “সেভ ও পরীক্ষা” চাপুন", "Paste here and press “Save & test”")}</li></ol>
+          <a class="kd-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey ↗</a>
+          <div class="kd-row"><input id="kdIn" type="password" placeholder="AIza…" autocomplete="off" spellcheck="false"><button class="kd-eye" id="kdEye" type="button">👁</button></div>
+          <div class="kd-row"><button class="sp-ok" id="kdSave">${T("সেভ ও পরীক্ষা", "Save & test")}</button><button class="kd-paste" id="kdPaste" type="button">${T("পেস্ট", "Paste")}</button><button class="kd-del" id="kdDel" type="button">${T("মুছুন", "Remove")}</button></div>
+          <p class="kd-msg" id="kdMsg"></p></div>
+        <button class="kd-more" id="kdMore"><span class="kd-ic o">+</span><span><b>${T("অন্য প্রোভাইডার", "Other providers")}</b><small>Cartesia · ElevenLabs · ${T("কাস্টম API", "custom API")}</small></span><i>›</i></button>
+      </div>`;
+      document.body.appendChild(d);
+      d.querySelector("[data-x]").onclick = () => d.close(); d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
+      const inp = d.querySelector("#kdIn"), msg = d.querySelector("#kdMsg");
+      d.querySelector("#kdEye").onclick = () => (inp.type = inp.type === "password" ? "text" : "password");
+      d.querySelector("#kdPaste").onclick = async () => { try { inp.value = (await navigator.clipboard.readText()).trim(); } catch { toast(T("লম্বা চেপে পেস্ট করুন", "Long-press to paste")); } };
+      d.querySelector("#kdDel").onclick = () => { LS.set("key", ""); inp.value = ""; if ($("#keyInput")) $("#keyInput").value = ""; refreshKeyBadge(); paint(); msg.textContent = T("key মুছে ফেলা হয়েছে", "Key removed"); msg.className = "kd-msg"; };
+      d.querySelector("#kdSave").onclick = async () => {
+        const k = inp.value.trim(); if (!k) { msg.textContent = T("আগে key পেস্ট করুন", "Paste a key first"); msg.className = "kd-msg bad"; return; }
+        if (!/^AIza[\w-]{20,}$/.test(k)) { msg.textContent = T("এটা Gemini key মনে হচ্ছে না — সাধারণত AIza দিয়ে শুরু হয়", "That doesn't look like a Gemini key — they start with AIza"); msg.className = "kd-msg bad"; }
+        LS.set("key", k); if ($("#keyInput")) $("#keyInput").value = k; refreshKeyBadge(); paint();
+        msg.textContent = T("পরীক্ষা হচ্ছে…", "Testing…"); msg.className = "kd-msg";
+        try { const r = await api("/api/status", { method: "GET" }, 1); if (r.ok) { msg.textContent = T("✓ key কাজ করছে! এখন ভয়েস বানাতে পারবেন।", "✓ Key works! You can make voices now."); msg.className = "kd-msg ok"; setTimeout(() => d.open && d.close(), 1400); } else throw new Error(r.error || "error"); }
+        catch (e) { msg.textContent = "✗ " + e.message; msg.className = "kd-msg bad"; }
+      };
+      d.querySelector("#kdMore").onclick = () => { d.close(); showTab("settings"); setTimeout(() => document.getElementById("provCard")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); };
+    }
+    d.querySelector("#kdIn").value = getKey() || ""; d.querySelector("#kdMsg").textContent = ""; paint(); d.showModal();
+  }
+  function paint() {
+    const has = !!getKey(); const b = document.getElementById("apiKeyBtn");
+    if (b) { b.classList.toggle("ok", has); b.querySelector("span").textContent = has ? "API key ✓" : T("API key বসান", "Add API key"); }
+    const st = document.getElementById("kdSt"); if (st) { st.textContent = has ? T("যুক্ত", "Connected") : T("নেই", "Missing"); st.className = "kd-st" + (has ? " ok" : ""); }
+    document.body.classList.toggle("no-key", !has);
+  }
+  window.openKeyDlg = keyDlg;
+  document.addEventListener("DOMContentLoaded", () => {
+    const top = document.querySelector(".top-r");
+    if (top && !document.getElementById("apiKeyBtn")) { const b = document.createElement("button"); b.id = "apiKeyBtn"; b.className = "apikey-btn"; b.innerHTML = `<svg><use href="#i-key"/></svg><span></span>`; b.onclick = keyDlg; top.insertBefore(b, top.firstChild); }
+    const kb = document.getElementById("keyBadge"); if (kb) kb.style.display = "none";
+    const pc = document.getElementById("planCard"); if (pc) pc.onclick = keyDlg;
+    const _r = refreshKeyBadge; refreshKeyBadge = async function (t) { const r = await _r(t); paint(); return r; };
+    paint();
+    document.addEventListener("click", (e) => { const k = e.target.closest(".as-key,.am-key"); if (k) { e.preventDefault(); e.stopImmediatePropagation(); keyDlg(); } }, true);
+  });
 })();
