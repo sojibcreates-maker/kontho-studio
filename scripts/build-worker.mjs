@@ -3,8 +3,8 @@
 // Binary files (PNG icons) are stored base64; text files as-is.
 import { readdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
 import { join, extname } from "node:path";
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json", ".json": "application/json", ".png": "image/png", ".ico": "image/x-icon" };
-const BINARY = new Set([".png", ".ico", ".jpg", ".jpeg", ".webp", ".woff2"]);
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json", ".json": "application/json", ".png": "image/png", ".ico": "image/x-icon", ".mp3": "audio/mpeg" };
+const BINARY = new Set([".mp3", ".png", ".ico", ".jpg", ".jpeg", ".webp", ".woff2"]);
 const files = {};
 (function walk(dir, base = "") {
   for (const f of readdirSync(dir)) {

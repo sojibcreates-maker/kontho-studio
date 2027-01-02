@@ -521,3 +521,34 @@
     document.addEventListener("click", (e) => { const k = e.target.closest(".as-key,.am-key"); if (k) { e.preventDefault(); e.stopImmediatePropagation(); keyDlg(); } }, true);
   });
 })();
+/* Pre-made voice demos (public/demos/*.mp3, list in demos/index.json): anyone can listen without a key. */
+(function () {
+  let DEMOS = new Set(); const ready = fetch("/demos/index.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : [])).then((a) => (DEMOS = new Set(a))).catch(() => {});
+  let aud = null, curBtn = null;
+  const setI = (b, i) => { if (b) b.innerHTML = `<svg><use href="#i-${i}"/></svg>`; };
+  function playFile(name, btn, onProg) {
+    if (aud && aud.dataset.n === name && !aud.paused) { aud.pause(); return true; }
+    if (aud) aud.pause(); if (curBtn && curBtn !== btn) setI(curBtn, "play");
+    try { window.previewAudio?.pause?.(); } catch {}
+    aud = new Audio(`/demos/${name}.mp3?v=2`); aud.dataset.n = name; curBtn = btn;
+    aud.onplay = () => { setI(btn, "pause"); if (onProg) { const f = () => { onProg(aud.currentTime / (aud.duration || 1)); if (!aud.paused) requestAnimationFrame(f); }; f(); } };
+    aud.onpause = aud.onended = () => setI(btn, "play");
+    aud.play().catch(() => setI(btn, "play")); return true;
+  }
+  const _pv = previewVoice;
+  previewVoice = async function (v, btn) { await ready; if (v && DEMOS.has(v.id)) return playFile(v.id, btn); return _pv(v, btn); };
+  document.addEventListener("DOMContentLoaded", () => {
+    const hb = document.getElementById("hDemoPlay"), hb2 = document.getElementById("hDemoBtn"), ta = document.getElementById("hDemoTxt");
+    if (!hb || !ta) return; const DEF = ta.value.trim();
+    const handler = async (e) => {
+      await ready; const mood = (document.querySelector("#hDemoMoods button.on") || {}).dataset?.m || "story";
+      const canStatic = DEMOS.has("hero-" + mood) && ta.value.trim() === DEF && (selVoice === "Sulafat" || !getKey());
+      if (!canStatic) { if (!getKey()) { toast(T("নিজের লেখা বা অন্য কণ্ঠে শুনতে API key বসান", "Add an API key to hear your own text")); window.openKeyDlg?.(); e.stopImmediatePropagation(); } return; }
+      e.stopImmediatePropagation(); e.preventDefault();
+      if (selVoice !== "Sulafat") { pickVoice("Sulafat"); try { renderHome(); } catch {} }
+      const bars = document.querySelectorAll("#hDemoWave i");
+      playFile("hero-" + mood, hb, (p) => bars.forEach((b, i) => b.classList.toggle("p", i / bars.length <= p)));
+    };
+    hb.addEventListener("click", handler, true); hb2 && hb2.addEventListener("click", handler, true);
+  });
+})();
