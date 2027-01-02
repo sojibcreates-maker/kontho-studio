@@ -299,3 +299,44 @@ function initV3() {
   if (curTab === "script") renderScript();
 }
 document.addEventListener("DOMContentLoaded", initV3);
+
+/* ---------------- studio polish (v3.1) ---------------- */
+Object.assign(EN, { tpl: "Templates", ph_proj: "Untitled project", addtag: "Add" });
+const stripEmoji = (s) => s.replace(/[\p{Extended_Pictographic}\u200d\ufe0f⏸]+/gu, "").trim();
+renderMoods = function () {
+  const box = $("#moods"); if (!box) return; box.innerHTML = ""; box.className = "moods pills";
+  const selIdx = MOODS.findIndex((m) => m[0] === selMood);
+  const list = moodsOpen || selIdx >= 8 ? MOODS : MOODS.slice(0, 8);
+  list.forEach(([id, bn, en]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = lang === "en" ? en : bn; b.className = id === selMood ? "on" : ""; b.onclick = () => { selMood = id; LS.set("mood", id); renderMoods(); renderInspector(); renderDock(); }; box.appendChild(b); });
+  const mm = $("#moreMoods"); if (mm) mm.textContent = list.length < MOODS.length ? T(`আরো ${bnNum(MOODS.length - 8)}টি ধরন`, `${MOODS.length - 8} more styles`) : T("কম দেখান", "Show less");
+};
+const TAG_CLR = { "<short pause>": "#8A8F99", "<long pause>": "#8A8F99", "<laugh>": "#F5A54A", "<chuckle>": "#F5A54A", "<giggle>": "#F5A54A", "<sigh>": "#3A6FF2", "<breath>": "#3A6FF2", "<yawn>": "#3A6FF2", "<gasp>": "#8B5CF6", "<cry>": "#8B5CF6", "<whispers>": "#1F9D6B", "<shout>": "#F26B3A", "<cough>": "#8A8F99", "<throat-clearing>": "#8A8F99" };
+renderTagbar = function () {
+  const bar = $("#tagbar"); bar.innerHTML = `<span class="tglbl">${T("যোগ করুন", "Add")}</span>`;
+  (tagsOpen ? TAGS : TAGS.slice(0, 6)).forEach(([tag, bn, en]) => {
+    const b = document.createElement("button"); b.type = "button"; b.title = tag; b.innerHTML = `<i style="background:${TAG_CLR[tag] || "#8A8F99"}"></i>`; b.append(stripEmoji(lang === "en" ? en : bn));
+    b.onclick = () => insertAtCursor($("#txt"), " " + tag + " "); bar.appendChild(b);
+  });
+  const m = document.createElement("button"); m.type = "button"; m.className = "more";
+  m.textContent = tagsOpen ? T("কম", "Less") : T(`+${bnNum(TAGS.length - 6)}`, `+${TAGS.length - 6}`);
+  m.onclick = () => { tagsOpen = !tagsOpen; renderTagbar(); }; bar.appendChild(m);
+};
+renderSamples = function () {
+  const box = $("#samples"); if (!box) return; box.innerHTML = "";
+  SAMPLE_LABELS.forEach(([k, bn, en]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = stripEmoji(lang === "en" ? en : bn); b.onclick = () => { $("#txt").value = SAMPLES[k]; renderCounter(); saveDraft(); }; box.appendChild(b); });
+};
+function renderDock() {
+  if (!$("#dockVoice")) return;
+  const v = voiceById(selVoice); const m = MOODS.find((x) => x[0] === selMood);
+  $("#dockAv").src = avatarURL(v.id, v.g); $("#dockVoice").textContent = vName(v) + (m ? " · " + (lang === "en" ? m[2] : m[1]) : "");
+  const t = $("#txt").value; const secs = Math.round(t.replace(/<[^>]+>/g, "").length / 14); const words = t.trim() ? t.trim().split(/\s+/).length : 0;
+  $("#dockMeta").textContent = t.trim() ? T(`${bnNum(words)} শব্দ · প্রায় ${fmtDur(secs)}`, `${words} words · about ${secs}s`) : T("লিখলেই তৈরি", "Start typing");
+}
+const _rc2 = renderCounter;
+renderCounter = function () { _rc2(); renderDock(); const s = $("#savedAt"); if (s && $("#txt").value) s.textContent = T("অটো-সেভ ✓", "Auto-saved ✓"); };
+const _ri2 = renderInspector;
+renderInspector = function () { _ri2(); const sm = $("#voiceNowM small"); if (sm) sm.textContent = stripEmoji(sm.textContent).replace(/·\s+/, "· "); renderDock(); };
+document.addEventListener("DOMContentLoaded", () => {
+  const pt = $("#projTitle"); if (pt) { pt.value = LS.get("projTitle", ""); pt.oninput = () => LS.set("projTitle", pt.value); }
+  renderMoods(); renderTagbar(); renderSamples(); renderDock();
+});
