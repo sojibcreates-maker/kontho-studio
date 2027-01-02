@@ -516,7 +516,7 @@ async function generateStudio() {
   try {
     for (let i = 0; i < chunks.length; i++) {
       prog("#progress", i / chunks.length, T(`ভাগ ${bnNum(i + 1)}/${bnNum(chunks.length)} বানানো হচ্ছে…`, `Making part ${i + 1}/${chunks.length}…`));
-      const ck = hashStr([voice, style, model, sliderVals(), dictHash(), $("#optNums")?.checked ? 1 : 0, $("#optTrim").checked, chunks[i]].join("|"));
+      const ck = hashStr([typeof effVoice === "function" ? effVoice(voice) : voice, style, model, sliderVals(), dictHash(), $("#optNums")?.checked ? 1 : 0, $("#optTrim").checked, chunks[i]].join("|"));
       let a = studioCache.get(ck);
       if (!a) {
         a = await synth({ text: chunks[i], voice, style, model, signal: abortCtl.signal });

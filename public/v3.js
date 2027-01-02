@@ -407,6 +407,7 @@ function autoExtVoice(gid) {
   const order = VOICES.filter((v) => v.g === gv.g).map((v) => v.id); const i = Math.max(0, order.indexOf(gid));
   return pool[i % pool.length];
 }
+function effVoice(id) { if (/^(ct|el|cx):/.test(String(id)) || getKey()) return id; const v = autoExtVoice(id); return v ? v.id : id; }
 synth = async function (o) {
   let m = String(o.voice || "").match(/^(ct|el|cx):(.+)$/);
   if (!m && !getKey()) {

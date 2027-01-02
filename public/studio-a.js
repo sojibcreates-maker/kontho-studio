@@ -145,7 +145,7 @@
   const mpal = (c) => PAL[Math.max(0, md.chars.indexOf(c)) % PAL.length];
   const lmoodText = (w) => { const m = MOODS.find((x) => x[1] === w || x[0] === w); return m ? m[3] : (LMOOD[w] || w); };
   const mstyle = (c, l) => [l && l.mood ? lmoodText(l.mood) : (MOODS.find((m) => m[0] === c.mood) || MOODS[0])[3], PACE[md.pace]?.[2], ENERGY[c.energy ?? 2]?.[2]].filter(Boolean).join(", ");
-  const mkey = (l) => { const c = mchar(l.c) || md.chars[0]; return hashStr([c.voice, mstyle(c, l), l.text, $("#model").value, dictHash(), $("#optNums")?.checked ? 1 : 0].join("|")); };
+  const mkey = (l) => { const c = mchar(l.c) || md.chars[0]; return hashStr([typeof effVoice === "function" ? effVoice(c.voice) : c.voice, mstyle(c, l), l.text, $("#model").value, dictHash(), $("#optNums")?.checked ? 1 : 0].join("|")); };
   const mready = (l) => mcache.get(mkey(l));
   const nextChar = () => { const last = md.lines[md.lines.length - 1]; if (!last) return md.chars[0]; const i = md.chars.findIndex((c) => c.id === last.c); return md.chars[(i + 1) % md.chars.length]; };
 
