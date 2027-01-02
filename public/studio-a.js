@@ -52,6 +52,8 @@
         </div>
         <div class="as-right">
           <div class="as-mood"><b>${T("কেমন মেজাজ?", "What mood?")}</b><span>${T("শান্ত", "Calm")}</span><div class="as-trk"><input type="range" id="asEnergy" min="0" max="100" step="25"><em id="asEnergyOut"></em></div><span>${T("প্রাণবন্ত", "Lively")}</span></div>
+          <div class="as-prov" id="asProv"></div>
+          <div class="as-pnote hide" id="asProvNote"></div>
           <div class="as-mtabs" id="asMTabs"></div>
           <div class="as-cols">
             <div class="as-col f" data-g="female"><div class="as-ch"><b>${T("নারী কণ্ঠ", "Female voices")}</b><small id="asFN"></small>${WAVY("#ffb3d0")}</div><div class="as-vg" id="asVF"></div><div class="as-tone">${T("গভীর", "Deep")}<i></i>${T("তীক্ষ্ণ", "Bright")}</div></div>
@@ -94,15 +96,30 @@
     $(".star", el).onclick = (e) => { e.stopPropagation(); favs.has(v.id) ? favs.delete(v.id) : favs.add(v.id); LS.set("favs", [...favs]); voices(); };
     return el;
   }
+  const PROVS = [["gemini", "Google Gemini"], ["cartesia", "Cartesia"], ["elevenlabs", "ElevenLabs"], ["custom", T("নিজের/কাস্টম", "Custom")]];
+  let vprov = LS.get("vprov", "gemini");
+  const provOf = (v) => (v.builtin ? "gemini" : /^ct:/.test(v.id) ? "cartesia" : /^el:/.test(v.id) ? "elevenlabs" : "custom");
   function voices() {
     const all = allVoices();
-    const F = all.filter((v) => v.builtin && v.g === "female"), M = all.filter((v) => v.builtin && v.g === "male"), O = all.filter((v) => !v.builtin);
+    const groups = {}; PROVS.forEach(([k]) => (groups[k] = all.filter((v) => provOf(v) === k)));
+    const provTabs = PROVS.filter(([k]) => k === "gemini" || k === "cartesia" || k === "elevenlabs" || groups[k].length);
+    if (!provTabs.some(([k]) => k === vprov)) vprov = "gemini";
+    $("#asProv").innerHTML = provTabs.map(([k, l]) => `<button data-p="${k}" class="${k === vprov ? "on" : ""}"><span class="pv-dot ${k}"></span>${l}<b>${bnNum(groups[k].length)}</b></button>`).join("");
+    $$("#asProv button").forEach((b) => (b.onclick = () => { vprov = b.dataset.p; LS.set("vprov", vprov); voices(); }));
+    const list = groups[vprov] || [];
+    const F = list.filter((v) => v.g === "female"), M = list.filter((v) => v.g === "male"), O = list.filter((v) => v.g !== "female" && v.g !== "male");
     const fill = (id, arr) => { const box = $(id); box.innerHTML = ""; arr.forEach((v, i) => box.appendChild(tile(v, i))); };
     fill("#asVF", F); fill("#asVM", M); fill("#asVO", O);
     $("#asFN").textContent = T(`${bnNum(F.length)}টি`, `${F.length}`); $("#asMN").textContent = T(`${bnNum(M.length)}টি`, `${M.length}`); $("#asON").textContent = T(`${bnNum(O.length)}টি`, `${O.length}`);
     $(".as-col.o").classList.toggle("hide", !O.length);
-    const tabs = [["female", T("নারী কণ্ঠ", "Female") + " " + bnNum(F.length)], ["male", T("পুরুষ কণ্ঠ", "Male") + " " + bnNum(M.length)]]; if (O.length) tabs.push(["other", T("অন্যান্য", "Other") + " " + bnNum(O.length)]);
-    if (!tabs.some((t) => t[0] === colTab)) colTab = "female";
+    $(".as-col.f").classList.toggle("hide", !F.length && !!list.length); $(".as-col.m").classList.toggle("hide", !M.length && !!list.length);
+    const pk = LS.get("providers", {}); const needKey = vprov !== "gemini" && vprov !== "custom" && !pk[vprov]?.key;
+    const note = $("#asProvNote"); note.classList.toggle("hide", !needKey && list.length > 0);
+    note.innerHTML = !list.length ? T("এখানে এখনো কোনো কণ্ঠ নেই। সেটিংসে key দিলে আপনার অ্যাকাউন্টের কণ্ঠ আসবে।", "No voices yet. Add a key in Settings to load your account's voices.") + ` <button data-goto="settings">${T("key দিন", "Add key")} ›</button>`
+      : T(`ডেমো শুনতে key লাগে না। এই কণ্ঠে বানাতে ${vprov === "cartesia" ? "Cartesia" : "ElevenLabs"} key দিন।`, `Demos play without a key. Add a ${vprov === "cartesia" ? "Cartesia" : "ElevenLabs"} key to generate with these voices.`) + ` <button data-goto="settings">${T("key দিন", "Add key")} ›</button>`;
+    $$("#asProvNote [data-goto]").forEach((b) => (b.onclick = () => { showTab("settings"); setTimeout(() => document.getElementById("provCard")?.scrollIntoView({ behavior: "smooth" }), 150); }));
+    const tabs = []; if (F.length) tabs.push(["female", T("নারী কণ্ঠ", "Female") + " " + bnNum(F.length)]); if (M.length) tabs.push(["male", T("পুরুষ কণ্ঠ", "Male") + " " + bnNum(M.length)]); if (O.length) tabs.push(["other", T("অন্যান্য", "Other") + " " + bnNum(O.length)]);
+    if (!tabs.some((t) => t[0] === colTab)) colTab = tabs[0] ? tabs[0][0] : "female";
     $("#asMTabs").innerHTML = tabs.map(([k, l]) => `<button data-t="${k}" class="${k === colTab ? "on " + k : ""}">${l}</button>`).join("");
     $$("#asMTabs button").forEach((b) => (b.onclick = () => { colTab = b.dataset.t; voices(); }));
     $$(".as-col").forEach((c) => c.classList.toggle("mshow", c.dataset.g === colTab));
@@ -533,12 +550,13 @@
     if (aud) aud.pause(); if (curBtn && curBtn !== btn) setI(curBtn, "play");
     try { window.previewAudio?.pause?.(); } catch {}
     aud = new Audio(`/demos/${name}.mp3?v=2`); aud.dataset.n = name; curBtn = btn;
-    aud.onplay = () => { playing = name; paintAll(); setI(btn, "pause"); if (onProg) { const f = () => { onProg(aud.currentTime / (aud.duration || 1)); if (!aud.paused) requestAnimationFrame(f); }; f(); } };
-    aud.onpause = aud.onended = () => { if (playing === name) playing = ""; paintAll(); setI(btn, "play"); };
+    aud.onplay = () => { playing = name.replace(/^(ct|el)-/, "$1:"); paintAll(); setI(btn, "pause"); if (onProg) { const f = () => { onProg(aud.currentTime / (aud.duration || 1)); if (!aud.paused) requestAnimationFrame(f); }; f(); } };
+    aud.onpause = aud.onended = () => { if (playing === name.replace(/^(ct|el)-/, "$1:")) playing = ""; paintAll(); setI(btn, "play"); };
     aud.play().catch(() => setI(btn, "play")); return true;
   }
   const _pv = previewVoice;
-  previewVoice = async function (v, btn) { await ready; if (v && DEMOS.has(v.id)) return playFile(v.id, btn); return _pv(v, btn); };
+  const demoName = (id) => String(id).replace(/^(ct|el):/, "$1-");
+  previewVoice = async function (v, btn) { await ready; if (v && DEMOS.has(demoName(v.id))) return playFile(demoName(v.id), btn); if (v && /^(ct|el):/.test(v.id) && !((LS.get("providers", {})[v.id.startsWith("ct") ? "cartesia" : "elevenlabs"] || {}).key)) { toast(T("এই কণ্ঠের ডেমো নেই — শুনতে key দিন", "No demo for this voice — add a key")); return; } return _pv(v, btn); };
   document.addEventListener("DOMContentLoaded", () => {
     const hb = document.getElementById("hDemoPlay"), hb2 = document.getElementById("hDemoBtn"), ta = document.getElementById("hDemoTxt");
     if (!hb || !ta) return; const DEF = ta.value.trim();

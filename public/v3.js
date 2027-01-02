@@ -352,11 +352,15 @@ const PROV_INFO = {
 };
 const provState = () => { const s = LS.get("providers", {}); return s && typeof s === "object" ? s : {}; };
 const saveProv = (s) => LS.set("providers", s);
+// Pre-made demo voice catalogs (public/demos/cartesia.json, elevenlabs.json): listed for everyone, playable without a key.
+window.DEMO_CAT = window.DEMO_CAT || { cartesia: [], elevenlabs: [] };
+["cartesia", "elevenlabs"].forEach((p) => fetch(`/demos/${p}.json`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : [])).then((a) => { if (Array.isArray(a) && a.length) { DEMO_CAT[p] = a; try { renderVoices(); window.KA?.refresh?.(); } catch (e) {} } }).catch(() => {}));
 function extVoiceList() {
-  const s = provState(), out = [];
+  const s = provState(), out = [], seen = new Set();
+  for (const p of ["cartesia", "elevenlabs"]) for (const v of DEMO_CAT[p] || []) { const id = `${PROV_INFO[p].tag}:${v.id}`; seen.add(id); out.push({ id, name: v.name, g: normGender(v.g), desc: v.trait || PROV_INFO[p].name, builtin: false, ext: true, provider: p, demo: true }); }
   for (const p of ["cartesia", "elevenlabs"]) {
     const st = s[p]; if (!st?.key || !Array.isArray(st.voices)) continue;
-    for (const v of st.voices) if (v && v.id) out.push({ id: `${PROV_INFO[p].tag}:${v.id}`, name: String(v.name || v.id).slice(0, 80), g: normGender(v.g), desc: (PROV_INFO[p].name + (v.desc ? " · " + v.desc : "")).slice(0, 120), builtin: false, ext: true, provider: p });
+    for (const v of st.voices) if (v && v.id && !seen.has(`${PROV_INFO[p].tag}:${v.id}`)) out.push({ id: `${PROV_INFO[p].tag}:${v.id}`, name: String(v.name || v.id).slice(0, 80), g: normGender(v.g), desc: (PROV_INFO[p].name + (v.desc ? " · " + v.desc : "")).slice(0, 120), builtin: false, ext: true, provider: p });
   }
   for (const c of Array.isArray(s.custom) ? s.custom : []) {
     for (const vn of String(c.voices || "").split(",").map((x) => x.trim()).filter(Boolean)) out.push({ id: `cx:${c.id}:${vn}`, name: vn, g: "neutral", desc: (c.name || "Custom") + " · " + (c.model || ""), builtin: false, ext: true, provider: "custom" });
