@@ -3,8 +3,10 @@ import * as tts from "../functions/api/tts.js";
 import * as voices from "../functions/api/voices.js";
 import * as status from "../functions/api/status.js";
 import * as analyze from "../functions/api/analyze.js";
+import * as ttsExt from "../functions/api/tts-ext.js";
+import * as voicesExt from "../functions/api/voices-ext.js";
 import { SEC_HEADERS, json } from "../lib/gemini.js";
-const ROUTES = { "/api/tts": tts, "/api/voices": voices, "/api/status": status, "/api/analyze": analyze };
+const ROUTES = { "/api/tts": tts, "/api/voices": voices, "/api/status": status, "/api/analyze": analyze, "/api/tts-ext": ttsExt, "/api/voices-ext": voicesExt };
 const b64ToBytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 export default {
   async fetch(request, env) {

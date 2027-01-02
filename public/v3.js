@@ -340,3 +340,155 @@ document.addEventListener("DOMContentLoaded", () => {
   const pt = $("#projTitle"); if (pt) { pt.value = LS.get("projTitle", ""); pt.oninput = () => LS.set("projTitle", pt.value); }
   renderMoods(); renderTagbar(); renderSamples(); renderDock();
 });
+
+/* ---------------- other providers: Cartesia, ElevenLabs, custom (v3.2) ---------------- */
+Object.assign(EN, {
+  prov_h: "Other voice providers", prov_custom: "Custom API", seg_ext: "Other providers",
+  prov_p: "Add Cartesia, ElevenLabs or any OpenAI-style TTS API next to Gemini. Keys stay in your browser; voices appear under Voice hub → Other providers and work in Studio, Multi-character and Compare.",
+});
+const PROV_INFO = {
+  cartesia: { name: "Cartesia", keyUrl: "https://play.cartesia.ai/keys", ph: "sk_car_…", models: [["sonic-3.6", "Sonic 3.6 — সেরা"], ["sonic-3.5", "Sonic 3.5"], ["sonic-3", "Sonic 3"], ["sonic-latest", "Sonic latest"]], tag: "ct" },
+  elevenlabs: { name: "ElevenLabs", keyUrl: "https://elevenlabs.io/app/settings/api-keys", ph: "sk_…", models: [["eleven_v3", "Eleven v3 — সবচেয়ে অভিব্যক্তিময়"], ["eleven_multilingual_v2", "Multilingual v2"], ["eleven_flash_v2_5", "Flash v2.5 — দ্রুত"], ["eleven_turbo_v2_5", "Turbo v2.5"]], tag: "el" },
+};
+const provState = () => { const s = LS.get("providers", {}); return s && typeof s === "object" ? s : {}; };
+const saveProv = (s) => LS.set("providers", s);
+function extVoiceList() {
+  const s = provState(), out = [];
+  for (const p of ["cartesia", "elevenlabs"]) {
+    const st = s[p]; if (!st?.key || !Array.isArray(st.voices)) continue;
+    for (const v of st.voices) if (v && v.id) out.push({ id: `${PROV_INFO[p].tag}:${v.id}`, name: String(v.name || v.id).slice(0, 80), g: normGender(v.g), desc: (PROV_INFO[p].name + (v.desc ? " · " + v.desc : "")).slice(0, 120), builtin: false, ext: true, provider: p });
+  }
+  for (const c of Array.isArray(s.custom) ? s.custom : []) {
+    for (const vn of String(c.voices || "").split(",").map((x) => x.trim()).filter(Boolean)) out.push({ id: `cx:${c.id}:${vn}`, name: vn, g: "neutral", desc: (c.name || "Custom") + " · " + (c.model || ""), builtin: false, ext: true, provider: "custom" });
+  }
+  return out;
+}
+const _customVoices = customVoices;
+customVoices = function () { return [..._customVoices(), ...extVoiceList()]; };
+const _renderVoices3 = renderVoices;
+renderVoices = function () { _renderVoices3(); const c = $("#extCount"); if (c) c.textContent = bnNum(extVoiceList().length); const mc = $("#myCount"); if (mc) mc.textContent = bnNum(_customVoices().length); };
+
+// Gemini-style inline tags → each provider's own syntax
+function tagsFor(provider, model, text) {
+  const map = provider === "elevenlabs" && model === "eleven_v3"
+    ? { "short pause": "…", "long pause": "… …", laugh: "[laughs]", chuckle: "[chuckles]", giggle: "[giggles]", sigh: "[sighs]", whispers: "[whispers]", shout: "[shouting]", cry: "[crying]", gasp: "[gasps]", breath: "[breathes]", cough: "[coughs]", yawn: "[yawns]" }
+    : provider === "cartesia"
+      ? { "short pause": '<break time="400ms"/>', "long pause": '<break time="1s"/>', laugh: "[laughter]", chuckle: "[laughter]", giggle: "[laughter]" }
+      : { "short pause": "…", "long pause": "… …" };
+  return text.replace(/<([a-z][a-z -]*)>/gi, (m, t) => map[t.toLowerCase()] ?? "").replace(/\s{2,}/g, " ").trim();
+}
+async function extFetch(path, body, key, signal) {
+  for (let i = 0; i < 3; i++) {
+    let r;
+    try { r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", ...(key ? { "x-ext-key": key } : {}) }, body: JSON.stringify(body), signal }); }
+    catch (e) { if (signal?.aborted) throw new DOMException("Aborted", "AbortError"); if (i < 2) { await sleep(1200 * (i + 1) ** 2, signal); continue; } throw new Error(T("নেটওয়ার্কে সমস্যা", "Network problem")); }
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) return j;
+    if (r.status === 429 && i < 2) { await sleep(1500 * (i + 1) ** 2, signal); continue; }
+    if (j.error === "NO_EXT_KEY" || j.error === "BAD_EXT_KEY") { toast("⚠ " + (j.message || j.error), 6000); showTab("settings"); }
+    throw new Error(j.message || j.error || "HTTP " + r.status);
+  }
+}
+const _synth = synth;
+synth = async function (o) {
+  const m = String(o.voice || "").match(/^(ct|el|cx):(.+)$/);
+  if (!m) return _synth(o);
+  const s = provState();
+  let body, key;
+  if (m[1] === "cx") {
+    const [pid, ...rest] = m[2].split(":"); const c = (s.custom || []).find((x) => x.id === pid);
+    if (!c) throw new Error(T("এই কাস্টম API আর নেই — সেটিংসে দেখুন", "That custom API was removed"));
+    key = c.key || ""; body = { provider: "custom", baseUrl: c.baseUrl, model: c.model, format: c.format, voice: rest.join(":"), text: tagsFor("custom", c.model, o.text), instructions: c.useStyle ? o.style : "" };
+  } else {
+    const p = m[1] === "ct" ? "cartesia" : "elevenlabs"; const st = s[p] || {};
+    key = st.key; const model = st.model || PROV_INFO[p].models[0][0];
+    body = { provider: p, model, voice: m[2], language: st.language || "bn", text: tagsFor(p, model, o.text) };
+  }
+  if (!body.text) return new Float32Array(0);
+  const r = await extFetch("/api/tts-ext", body, key, o.signal);
+  return audioFromResponse(r);
+};
+
+let provTab = "cartesia";
+function renderProviders() {
+  const box = $("#provBody"); if (!box) return; box.innerHTML = "";
+  $$("#provSeg button").forEach((b) => b.classList.toggle("on", b.dataset.p === provTab));
+  const s = provState();
+  if (provTab !== "custom") {
+    const info = PROV_INFO[provTab], st = s[provTab] || {};
+    box.innerHTML = `<div class="provform">
+      <a class="btn-ghost sm" target="_blank" rel="noopener"></a>
+      <div class="keyrow"><input type="password" class="px-pk" autocomplete="off"><button class="btn-ghost px-pshow">👁</button></div>
+      <div class="grid2"><label class="fld"><span>${T("মডেল", "Model")}</span><select class="px-pm"></select></label>
+      <label class="fld"><span>${T("ভাষা কোড", "Language code")}</span><input class="px-pl" value="bn" maxlength="10"></label></div>
+      <div class="row"><button class="btn-primary sm px-psave">${T("সেভ ও কণ্ঠ আনুন", "Save & load voices")}</button><button class="btn-ghost danger px-pdel">${T("মুছুন", "Remove")}</button></div>
+      <p class="small px-pstat"></p></div>`;
+    const a = $("a", box); a.href = info.keyUrl; a.textContent = info.keyUrl.replace("https://", "") + " ↗";
+    $(".px-pk", box).placeholder = info.ph; $(".px-pk", box).value = st.key || "";
+    info.models.forEach(([v, l]) => $(".px-pm", box).add(new Option(l, v, false, v === (st.model || info.models[0][0]))));
+    $(".px-pl", box).value = st.language || "bn";
+    $(".px-pshow", box).onclick = () => { const k = $(".px-pk", box); k.type = k.type === "password" ? "text" : "password"; };
+    const stat = $(".px-pstat", box);
+    if (st.voices?.length) stat.textContent = T(`✓ ${bnNum(st.voices.length)}টি কণ্ঠ যুক্ত আছে`, `✓ ${st.voices.length} voices added`);
+    $(".px-psave", box).onclick = async (e) => {
+      const key = $(".px-pk", box).value.trim(); if (!key) return toast(T("আগে key দিন", "Enter a key first"));
+      const btn = e.currentTarget; btn.disabled = true; stat.textContent = T("কণ্ঠ আনা হচ্ছে…", "Loading voices…");
+      try {
+        const j = await extFetch("/api/voices-ext", { provider: provTab }, key);
+        let vs = (j.voices || []).filter((v) => v && v.id);
+        vs.sort((x, y) => (/^(bn|bengali)/i.test(y.lang) ? 1 : 0) - (/^(bn|bengali)/i.test(x.lang) ? 1 : 0));
+        vs = vs.slice(0, 300);
+        const ns = provState(); ns[provTab] = { key, model: $(".px-pm", box).value, language: $(".px-pl", box).value.trim() || "bn", voices: vs };
+        if (!saveProv(ns)) throw new Error(T("ব্রাউজারে সেভ করা গেল না", "Could not save in browser"));
+        stat.textContent = T(`✓ সেভ হয়েছে — ${bnNum(vs.length)}টি কণ্ঠ এসেছে। কণ্ঠ হাব → অন্য প্রোভাইডার দেখুন।`, `✓ Saved — ${vs.length} voices. See Voice hub → Other providers.`);
+        renderVoices(); renderInspector();
+      } catch (err) { stat.textContent = "⚠ " + err.message; }
+      finally { btn.disabled = false; }
+    };
+    $(".px-pm", box).onchange = () => { const ns = provState(); if (ns[provTab]) { ns[provTab].model = $(".px-pm", box).value; saveProv(ns); } };
+    $(".px-pl", box).onchange = () => { const ns = provState(); if (ns[provTab]) { ns[provTab].language = $(".px-pl", box).value.trim() || "bn"; saveProv(ns); } };
+    $(".px-pdel", box).onclick = () => { const ns = provState(); delete ns[provTab]; saveProv(ns); if (/^(ct|el):/.test(selVoice)) pickVoice("Sulafat"); renderProviders(); renderVoices(); };
+    return;
+  }
+  // custom OpenAI-compatible APIs (several allowed)
+  const list = Array.isArray(s.custom) ? s.custom : [];
+  const wrap = document.createElement("div"); wrap.className = "provform";
+  wrap.innerHTML = `<p class="muted small">${T("যেকোনো OpenAI-ধরনের /audio/speech API — যেমন OpenAI, Groq, Together, OpenRouter, নিজের সার্ভার (Kokoro, Piper, XTTS ইত্যাদি)। Base URL শেষে /v1 পর্যন্ত দিন।", "Any OpenAI-style /audio/speech API — OpenAI, Groq, Together, your own server (Kokoro, Piper, XTTS…). Base URL up to /v1.")}</p><div class="cxlist"></div>
+    <details class="cxadd"><summary class="btn-ghost sm">＋ ${T("নতুন কাস্টম API", "Add custom API")}</summary>
+    <div class="grid2"><label class="fld"><span>${T("নাম", "Name")}</span><input class="px-cn" placeholder="OpenAI"></label>
+    <label class="fld"><span>Base URL</span><input class="px-cb" placeholder="https://api.openai.com/v1"></label>
+    <label class="fld"><span>API key</span><input class="px-ck" type="password" autocomplete="off" placeholder="${T("না লাগলে খালি রাখুন", "Leave empty if none")}"></label>
+    <label class="fld"><span>${T("মডেল", "Model")}</span><input class="px-cm" placeholder="gpt-4o-mini-tts"></label>
+    <label class="fld"><span>${T("কণ্ঠ (কমা দিয়ে)", "Voices (comma-separated)")}</span><input class="px-cv" placeholder="alloy, nova, shimmer"></label>
+    <label class="fld"><span>${T("অডিও ফরম্যাট", "Audio format")}</span><select class="px-cf"><option value="mp3">mp3</option><option value="wav">wav</option><option value="pcm">pcm (24kHz)</option></select></label></div>
+    <label class="tg"><span>${T("পড়ার ধরন instructions হিসেবে পাঠান", "Send reading style as instructions")}</span><input type="checkbox" class="px-cs"><i></i></label>
+    <div class="row"><button class="btn-primary sm px-cadd">${T("যোগ করুন", "Add")}</button><button class="btn-ghost sm px-ctest">${T("পরীক্ষা করুন", "Test")}</button></div><p class="small px-cstat"></p></details>`;
+  box.appendChild(wrap);
+  const cl = $(".cxlist", wrap);
+  if (!list.length) cl.innerHTML = `<div class="muted small">${T("এখনো কোনো কাস্টম API নেই।", "No custom APIs yet.")}</div>`;
+  list.forEach((c) => {
+    const row = document.createElement("div"); row.className = "cxrow";
+    row.innerHTML = `<div><b></b><small></small></div><button class="btn-ghost danger sm">${T("মুছুন", "Remove")}</button>`;
+    $("b", row).textContent = c.name || c.baseUrl; $("small", row).textContent = `${c.baseUrl} · ${c.model} · ${String(c.voices).split(",").filter((x) => x.trim()).length} ${T("কণ্ঠ", "voices")}`;
+    $("button", row).onclick = () => { const ns = provState(); ns.custom = (ns.custom || []).filter((x) => x.id !== c.id); saveProv(ns); if (selVoice.startsWith("cx:" + c.id + ":")) pickVoice("Sulafat"); renderProviders(); renderVoices(); };
+    cl.appendChild(row);
+  });
+  const read = () => ({ id: Math.random().toString(36).slice(2, 8), name: $(".px-cn", wrap).value.trim() || "Custom", baseUrl: $(".px-cb", wrap).value.trim().replace(/\/+$/, ""), key: $(".px-ck", wrap).value.trim(), model: $(".px-cm", wrap).value.trim() || "tts-1", voices: $(".px-cv", wrap).value, format: $(".px-cf", wrap).value, useStyle: $(".px-cs", wrap).checked });
+  const valid = (c) => { if (!/^https:\/\/[^/]+/.test(c.baseUrl)) return T("Base URL https:// দিয়ে শুরু হতে হবে", "Base URL must start with https://"); if (!String(c.voices).split(",").some((x) => x.trim())) return T("অন্তত একটি কণ্ঠের নাম দিন", "Add at least one voice name"); return ""; };
+  const stat = $(".px-cstat", wrap);
+  $(".px-ctest", wrap).onclick = async (e) => {
+    const c = read(); const err = valid(c); if (err) return (stat.textContent = "⚠ " + err);
+    const btn = e.currentTarget; btn.disabled = true; stat.textContent = T("পরীক্ষা হচ্ছে…", "Testing…");
+    try { const r = await extFetch("/api/tts-ext", { provider: "custom", baseUrl: c.baseUrl, model: c.model, format: c.format, voice: c.voices.split(",")[0].trim(), text: "আসসালামু আলাইকুম, এটি একটি পরীক্ষা।" }, c.key); const a = await audioFromResponse(r); new Audio(URL.createObjectURL(encodeWAV(a))).play(); stat.textContent = T("✓ কাজ করছে — শুনুন", "✓ Works — listen"); }
+    catch (er) { stat.textContent = "⚠ " + er.message; } finally { btn.disabled = false; }
+  };
+  $(".px-cadd", wrap).onclick = () => {
+    const c = read(); const err = valid(c); if (err) return (stat.textContent = "⚠ " + err);
+    const ns = provState(); ns.custom = [...(ns.custom || []), c]; if (!saveProv(ns)) return (stat.textContent = "⚠ " + T("সেভ করা গেল না", "Could not save"));
+    toast(T("কাস্টম API যোগ হয়েছে ✓", "Custom API added ✓")); renderProviders(); renderVoices();
+  };
+}
+document.addEventListener("DOMContentLoaded", () => {
+  $$("#provSeg button").forEach((b) => (b.onclick = () => { provTab = b.dataset.p; renderProviders(); }));
+  renderProviders(); renderVoices();
+});

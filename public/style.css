@@ -329,9 +329,9 @@ dialog form{max-height:92vh;overflow:auto}
 .hv{padding:16px 10px;text-align:center;position:relative}.hv img{width:64px;height:64px;border-radius:18px;display:block;margin:0 auto 10px}.hv b{display:block;font-size:16px}.hv small{color:var(--mut)}
 .hv .pb{margin:12px auto 0;width:34px;height:34px;background:transparent;color:var(--tx);border:1px solid var(--ln)}
 .feat{display:grid;grid-template-columns:1.25fr 1fr 1fr;grid-auto-rows:auto;gap:14px}
-.f{display:block;text-align:left;padding:22px}.f b{display:block;font-size:17.5px;margin:12px 0 4px}.f>span{color:var(--tx2);font-size:14px}
-.f .fi{width:22px;height:22px;background:none!important}
-.f.big{grid-row:span 2;background:var(--tx)!important;color:#fff;border-color:var(--tx)}.f.big>span{color:#B9BCC4}.f.big b{font-size:23px}
+.card.f{display:block;text-align:left;padding:22px}.card.f b{display:block;font-size:17.5px;margin:12px 0 4px}.card.f>span{color:var(--tx2);font-size:14px}
+.card.f .fi{width:22px;height:22px;background:none!important}
+.card.f.big{grid-row:span 2;background:var(--tx)!important;color:#fff;border-color:var(--tx)}.card.f.big>span{color:#B9BCC4}.card.f.big b{font-size:23px}
 .tagai{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:6px;background:#FFF1EA;color:#F26B3A}
 .fcast{display:grid;gap:8px;margin-top:20px}.fcast div{display:flex;align-items:center;gap:10px;background:#1E2128;border-radius:12px;padding:9px 12px;font-size:14px}.fcast img{width:32px;height:32px;border-radius:9px}.fcast small{color:#8A8F99}
 .faq{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -455,3 +455,15 @@ input[type=range]::-webkit-slider-thumb{width:16px;height:16px}
 }
 .studio>*,.editor-col,.editor,.inspector,.tplrow,.tagbar{min-width:0;max-width:100%}html,body{overflow-x:hidden}
 @media (max-width:860px){.genbar{bottom:86px}}
+/* providers */
+.provseg{margin:14px 0 4px}
+.provform{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.provform .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.provform .fld{display:flex;flex-direction:column;gap:6px}.provform .fld span{font-size:12.5px;color:var(--mut)}
+.provform a.btn-ghost{align-self:flex-start}
+.cxrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid var(--ln);border-radius:14px;margin-bottom:8px}
+.cxrow b{display:block;font-size:14.5px}.cxrow small{color:var(--mut);font-size:12px;word-break:break-all}
+.cxadd summary{list-style:none;cursor:pointer;display:inline-flex}.cxadd summary::-webkit-details-marker{display:none}
+.cxadd[open] summary{margin-bottom:12px}
+.cxadd .row{margin-top:10px}
+@media (max-width:600px){.provform .grid2{grid-template-columns:1fr}}

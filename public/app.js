@@ -125,7 +125,8 @@ function renderVoices() {
   const q = ($("#vSearch").value || "").trim().toLowerCase();
   const items = allVoices().filter((v) => {
     if (hubSeg === "builtin" && !v.builtin) return false;
-    if (hubSeg === "custom" && v.builtin) return false;
+    if (hubSeg === "custom" && (v.builtin || v.ext)) return false;
+    if (hubSeg === "ext" && !v.ext) return false;
     if (vFilter === "female" && v.g !== "female") return false;
     if (vFilter === "male" && v.g !== "male") return false;
     if (vFilter === "fav" && !favs.has(v.id)) return false;

@@ -243,6 +243,7 @@
       <div class="seg wide" id="hubSeg">
         <button class="on" data-seg="builtin"><span data-i="seg_builtin">স্টুডিও কণ্ঠ</span> <b>৩০</b></button>
         <button data-seg="custom"><span data-i="seg_mine">আমার কণ্ঠ</span> <b id="myCount">০</b></button>
+        <button data-seg="ext"><span data-i="seg_ext">অন্য প্রোভাইডার</span> <b id="extCount">০</b></button>
         <button data-seg="library"><span data-i="seg_lib">Google লাইব্রেরি</span> <b>৫০০+</b></button>
       </div>
       <div id="hubVoices">
@@ -386,6 +387,12 @@
           <div class="row"><button id="keySave" class="btn-primary sm" data-i="savetest">সেভ ও পরীক্ষা</button><button id="keyDel" class="btn-ghost danger" data-i="delkey">key মুছুন</button></div>
           <p id="keyStatus" class="small"></p>
           <p class="muted small" data-i="keyNote">key আপনার ব্রাউজারেই সেভ থাকে। প্রতিটি অনুরোধে এটি এই সাইটের সার্ভার হয়ে Google-এ যায়; সার্ভারে key সেভ বা লগ করা হয় না। ব্যবহার Google-এর ফ্রি quota অনুযায়ী।</p>
+        </div>
+        <div class="card pad" id="provCard">
+          <div class="sh"><span><svg class="ic"><use href="#i-key"/></svg> <span data-i="prov_h">অন্য ভয়েস প্রোভাইডার</span></span></div>
+          <p class="muted small" data-i="prov_p">Gemini-এর পাশাপাশি Cartesia, ElevenLabs বা যেকোনো OpenAI-ধরনের TTS API যোগ করুন। key আপনার ব্রাউজারেই থাকে; কণ্ঠগুলো “কণ্ঠ হাব → অন্য প্রোভাইডার”-এ আসবে, স্টুডিও, মাল্টি-চরিত্র আর তুলনায় ব্যবহার করা যাবে।</p>
+          <div class="seg provseg" id="provSeg"><button class="on" data-p="cartesia">Cartesia</button><button data-p="elevenlabs">ElevenLabs</button><button data-p="custom" data-i="prov_custom">কাস্টম API</button></div>
+          <div id="provBody"></div>
         </div>
         <div class="card pad">
           <div class="sh"><span><svg class="ic"><use href="#i-music"/></svg> <span data-i="bg_h">ব্যাকগ্রাউন্ড মিউজিক</span></span></div>
