@@ -463,7 +463,15 @@ function renderProviders() {
       const key = $(".px-pk", box).value.trim(); if (!key) return toast(T("আগে key দিন", "Enter a key first"));
       const btn = e.currentTarget; btn.disabled = true; stat.textContent = T("কণ্ঠ আনা হচ্ছে…", "Loading voices…");
       try {
-        const j = await extFetch("/api/voices-ext", { provider: provTab }, key);
+        let j;
+        try { j = await extFetch("/api/voices-ext", { provider: provTab }, key); }
+        catch (er) {
+          // ElevenLabs keys without the voices_read permission can still speak: fall back to the premade voices.
+          if (provTab !== "elevenlabs" || !/voices_read|permission|unauthori/i.test(er.message)) throw er;
+          const pm = await fetch("/demos/el-premade.json").then((r) => r.json()).catch(() => []);
+          j = { voices: pm.map((v) => ({ id: v.id, name: v.en, g: v.g, desc: [v.age, v.d].filter(Boolean).join(" · "), lang: "" })) };
+          toast(T("এই key-তে কণ্ঠের তালিকা দেখার অনুমতি নেই — ElevenLabs-এর মূল কণ্ঠগুলো যোগ করা হলো", "This key can't list voices — added ElevenLabs' default voices"), 6000);
+        }
         let vs = (j.voices || []).filter((v) => v && v.id);
         vs.sort((x, y) => (/^(bn|bengali)/i.test(y.lang) ? 1 : 0) - (/^(bn|bengali)/i.test(x.lang) ? 1 : 0));
         vs = vs.slice(0, 300);
