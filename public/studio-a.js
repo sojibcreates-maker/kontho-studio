@@ -137,13 +137,14 @@
   const msave = () => LS.set("mdoc", md);
   const mchar = (id) => md.chars.find((c) => c.id === id);
   const mpal = (c) => PAL[Math.max(0, md.chars.indexOf(c)) % PAL.length];
-  const mstyle = (c) => [(MOODS.find((m) => m[0] === c.mood) || MOODS[0])[3], PACE[md.pace]?.[2], ENERGY[c.energy ?? 2]?.[2]].filter(Boolean).join(", ");
-  const mkey = (l) => { const c = mchar(l.c) || md.chars[0]; return hashStr([c.voice, mstyle(c), l.text, $("#model").value, dictHash(), $("#optNums")?.checked ? 1 : 0].join("|")); };
+  const lmoodText = (w) => { const m = MOODS.find((x) => x[1] === w || x[0] === w); return m ? m[3] : (LMOOD[w] || w); };
+  const mstyle = (c, l) => [l && l.mood ? lmoodText(l.mood) : (MOODS.find((m) => m[0] === c.mood) || MOODS[0])[3], PACE[md.pace]?.[2], ENERGY[c.energy ?? 2]?.[2]].filter(Boolean).join(", ");
+  const mkey = (l) => { const c = mchar(l.c) || md.chars[0]; return hashStr([c.voice, mstyle(c, l), l.text, $("#model").value, dictHash(), $("#optNums")?.checked ? 1 : 0].join("|")); };
   const mready = (l) => mcache.get(mkey(l));
   const nextChar = () => { const last = md.lines[md.lines.length - 1]; if (!last) return md.chars[0]; const i = md.chars.findIndex((c) => c.id === last.c); return md.chars[(i + 1) % md.chars.length]; };
 
   function initMulti() {
-    $("#amPaste").onclick = () => { ensurePasteDlg(); $("#amPasteTxt").value = ""; $("#amPasteDlg").showModal(); };
+    $("#amPaste").onclick = () => { ensurePasteDlg(); const d = $("#amPasteDlg"); d.dispatchEvent(new Event("kontho-open")); d.showModal(); };
     $("#amSample").onclick = () => {
       if (md.lines.some((l) => l.text.trim()) && !confirm(T("এখনকার সংলাপ মুছে নমুনা বসাবে?", "Replace current lines with the sample?"))) return;
       const a = { id: muid(), name: T("আনিকা", "Anika"), voice: "Leda", mood: "natural", energy: 3 }, r = { id: muid(), name: T("রাফি", "Rafi"), voice: "Fenrir", mood: "kids", energy: 4 }, d = { id: muid(), name: T("দাদু", "Grandpa"), voice: "Algenib", mood: "story", energy: 1 };
@@ -157,31 +158,157 @@
     $("#amGen").onclick = () => { if (mBusy) return; const miss = md.lines.filter((l) => l.text.trim() && !mready(l)); if (!miss.length && mMix) return mToggle(); genAll(); };
     $("#amStop").onclick = () => mAbort?.abort();
   }
+  /* ---------- স্ক্রিপ্ট: AI prompt builder + smart paste ---------- */
+  const TAGMAP = { "হাসি": "<laugh>", "হাসে": "<laugh>", "মুচকি": "<chuckle>", "মুচকি হাসি": "<chuckle>", "খিলখিল": "<giggle>", "দীর্ঘশ্বাস": "<sigh>", "কান্না": "<cry>", "কাঁদে": "<cry>", "হাঁপ": "<gasp>", "হাঁপায়": "<gasp>", "কাশি": "<cough>", "ফিসফিস": "<whispers>", "চিৎকার": "<shout>", "বিরতি": "<short pause>", "থেমে": "<short pause>", "লম্বা বিরতি": "<long pause>", "হাই": "<yawn>", "শ্বাস": "<breath>", "গলা খাঁকারি": "<throat-clearing>", laugh: "<laugh>", sigh: "<sigh>", pause: "<short pause>" };
+  const LMOOD = { "স্বাভাবিক": "natural and conversational", "খুশি": "happy and cheerful, smiling", "আনন্দিত": "happy and cheerful, smiling", "উত্তেজিত": "excited and energetic", "দুঃখী": "sad and melancholic, subdued", "রাগী": "angry and intense, forceful", "রেগে": "angry and intense, forceful", "ভয়": "scared and trembling, nervous", "ভীত": "scared and trembling, nervous", "অবাক": "surprised, amazed", "ফিসফিস": "whispering softly", "আবেগী": "deeply emotional and heartfelt", "গল্প বলা": "storytelling, immersive with expressive pauses", "শিশুতোষ": "playful and animated, bright", "ভৌতিক": "eerie, low, tense suspense", "ব্যঙ্গ": "sarcastic, teasing", "লজ্জা": "shy and hesitant", "ক্লান্ত": "tired and weary", "চিন্তিত": "worried, thoughtful", "গম্ভীর": "serious and grave" };
+  const PTYPES = [["drama", "নাটক"], ["kids", "কার্টুন/শিশু"], ["comedy", "হাসির"], ["ad", "বিজ্ঞাপন"], ["podcast", "পডকাস্ট"], ["horror", "ভৌতিক"], ["story", "গল্প"]];
+  const PLEN = [["short", "ছোট", 12, "প্রায় ১ মিনিট"], ["mid", "মাঝারি", 25, "২-৩ মিনিট"], ["long", "বড়", 50, "৫ মিনিট"]];
+  let pst = LS.get("promptOpts", { topic: "", type: "drama", n: 3, len: "short", narr: true });
+  let pTab = "ai", pReplace = true;
+
+  function buildPrompt() {
+    const ty = (PTYPES.find((t) => t[0] === pst.type) || PTYPES[0])[1], ln = PLEN.find((l) => l[0] === pst.len) || PLEN[0];
+    return `তুমি একজন দক্ষ বাংলা অডিও-নাটকের স্ক্রিপ্ট রাইটার। নিচের বিষয়ে একটি ${ty} লেখো।
+বিষয়: ${pst.topic.trim() || "(তোমার পছন্দের একটি মজার বিষয়)"}
+চরিত্র: ${bnNum(pst.n)} জন${pst.narr ? " এবং একজন কথক" : ""}
+দৈর্ঘ্য: প্রায় ${bnNum(ln[2])}টি সংলাপ (${ln[3]})
+
+উত্তর ঠিক নিচের ফরম্যাটে দেবে, এর আগে-পরে কোনো কথা লিখবে না:
+
+চরিত্র:
+নাম — লিঙ্গ (নারী/পুরুষ), বয়স (শিশু/কিশোর/তরুণ/মধ্যবয়সী/বৃদ্ধ), ২-৩ শব্দে স্বভাব
+
+সংলাপ:
+নাম (মেজাজ): সংলাপ
+
+নিয়ম:
+১. প্রতিটি সংলাপ নতুন লাইনে, শুরুতে চরিত্রের নাম — চরিত্র তালিকার নামের হুবহু একই বানানে।
+২. মেজাজ শুধু এগুলোর একটি: স্বাভাবিক, খুশি, উত্তেজিত, অবাক, দুঃখী, রাগী, ভয়, চিন্তিত, ফিসফিস, আবেগী, গম্ভীর, গল্প বলা, ভৌতিক।
+৩. আবেগের শব্দ দরকার হলে সংলাপের ভেতরে তৃতীয় বন্ধনীতে দাও, শুধু এগুলো: [হাসি] [মুচকি] [খিলখিল] [দীর্ঘশ্বাস] [কান্না] [হাঁপ] [কাশি] [চিৎকার] [বিরতি] [লম্বা বিরতি]। অন্য কোনো মঞ্চ-নির্দেশ লিখবে না।
+৪. দৃশ্য বা পরিবেশের বর্ণনা শুধু "কথক" চরিত্রের সংলাপে।
+৫. কোনো মার্কডাউন (**, #, -), লাইন নম্বর, ইমোজি, শিরোনাম বা ইংরেজি অনুবাদ দেবে না।
+৬. সংখ্যা বাংলা অঙ্কে, ভাষা সহজ কথ্য বাংলা, প্রতিটি সংলাপ ১-৩ বাক্যের।
+৭. মোট লেখা ২০,০০০ অক্ষরের মধ্যে রাখবে।`;
+  }
+  const SAMPLE_FMT = `চরিত্র:
+আনিকা — নারী, তরুণ, উচ্ছল
+রাফি — পুরুষ, শিশু, দুষ্টু
+দাদু — পুরুষ, বৃদ্ধ, স্নেহময়
+
+সংলাপ:
+কথক (গল্প বলা): শীতের রাত। উঠোনে আগুন জ্বলছে, সবাই গোল হয়ে বসেছে।
+রাফি (উত্তেজিত): দাদু, আজ ভূতের গল্প বলতেই হবে! [হাসি]
+দাদু (গম্ভীর): [দীর্ঘশ্বাস] ঠিক আছে, তবে ভয় পেলে চলবে না।
+আনিকা (ফিসফিস): রাফি, তুই কিন্তু রাতে একা বাথরুমে যাবি না!`;
+
+  function cleanName(s) { return s.replace(/[*_#>`~"“”]/g, "").replace(/^[\s\-–—•·\d০-৯.)]+/, "").trim(); }
+  function conv(text) {
+    return text.replace(/\*\*|__|`/g, "")
+      .replace(/[\[(（*]\s*([^\]\)）*]{1,20}?)\s*[\])）*]/g, (m, w) => { const k = w.trim(); return TAGMAP[k] ? " " + TAGMAP[k] + " " : /^[a-z\- ]+$/i.test(k) && TAGMAP[k.toLowerCase()] ? " " + TAGMAP[k.toLowerCase()] + " " : (m[0] === "(" && k.length > 14 ? m : ""); })
+      .replace(/\s{2,}/g, " ").trim();
+  }
+  function parseInfo(desc) {
+    const d = desc.toLowerCase();
+    const gender = /নারী|মহিলা|মেয়ে|female|woman|girl/.test(d) ? "female" : /পুরুষ|ছেলে|male|man|boy/.test(d) ? "male" : "";
+    const age = /শিশু|বাচ্চা|child|kid|কিশোর|teen/.test(d) ? "child" : /বৃদ্ধ|বুড়ো|বৃদ্ধা|old|elder/.test(d) ? "old" : /তরুণ|young|যুবক|যুবতী/.test(d) ? "young" : "";
+    return { gender, age };
+  }
+  function guessGender(name) { return /আপু|মা$|^মা\b|দাদি|নানি|খালা|ফুফু|চাচি|আন্টি|বোন|মেয়ে|রানি|বেগম|[াী]কা$|^(আনিকা|মিম|রিমা|সুমি|নীলা|তানিয়া|লিমা|রুমা|সাদিয়া|নুসরাত|ফাতেমা|আয়েশা|মরিয়ম|জান্নাত|মিতু|তিথি|প্রিয়া|দিয়া|নদী|তারা)/.test(name) ? "female" : "male"; }
+  function guessAge(name) { return /দাদু|দাদি|নানা|নানি|বুড়ো|বৃদ্ধ/.test(name) ? "old" : /খোকা|খুকি|বাবু|ছোট্ট/.test(name) ? "child" : ""; }
+
+  function parseScript2(raw) {
+    const rows = raw.replace(/\r/g, "").split("\n");
+    const cast = new Map(), lines = [], warns = []; let sec = "", last = null;
+    rows.forEach((row0, i) => {
+      const row = row0.replace(/\*\*/g, "").trim(); if (!row) return;
+      if (/^#*\s*(চরিত্র(?:\s*তালিকা)?|characters?|cast)\s*[:：]?\s*$/i.test(row)) { sec = "cast"; return; }
+      if (/^#*\s*(সংলাপ|স্ক্রিপ্ট|script|dialogue)\s*[:：]?\s*$/i.test(row)) { sec = "dlg"; return; }
+      if (sec === "cast") { const m = row.match(/^(.{1,30}?)\s*[—–\-:：]\s*(.+)$/); if (m) { const name = cleanName(m[1]); cast.set(name, { name, ...parseInfo(m[2]), desc: m[2].trim() }); return; } }
+      const m = row.match(/^([^:：\n]{1,30}?)\s*(?:[(（]([^)）]{1,20})[)）])?\s*[:：]\s*(.+)$/);
+      if (m && cleanName(m[1]) && !/\s{2,}/.test(m[1]) && cleanName(m[1]).split(/\s+/).length <= 3) {
+        const name = cleanName(m[1]); const text = conv(m[3]); if (!text) return;
+        lines.push({ name, mood: (m[2] || "").trim(), text }); last = lines[lines.length - 1];
+      } else if (last) { last.text += " " + conv(row); warns.push(i + 1); }
+      else if (row.length > 2 && !/[:：]\s*$/.test(row)) { lines.push({ name: T("কথক", "Narrator"), mood: "গল্প বলা", text: conv(row), pre: true }); last = lines[lines.length - 1]; }
+    });
+    if (lines.some((l) => !l.pre)) { for (let k = lines.length - 1; k >= 0; k--) if (lines[k].pre) lines.splice(k, 1); }
+    const names = [...new Set([...[...cast.keys()].filter((n) => lines.some((l) => l.name === n)), ...lines.map((l) => l.name)])];
+    const chars = names.map((n) => { const c = cast.get(n) || { name: n }; const narr = /কথক|narrator|বর্ণনা/i.test(n); return { name: n, gender: c.gender || (narr ? "male" : guessGender(n)), age: c.age || guessAge(n), traits: [] }; });
+    const voicesIds = chars.length ? castVoices(chars) : [];
+    chars.forEach((c, i) => (c.voice = voicesIds[i]));
+    return { chars, lines, warns };
+  }
+
   function ensurePasteDlg() {
     if ($("#amPasteDlg")) return;
-    const d = document.createElement("dialog"); d.id = "amPasteDlg"; d.className = "am-dlg";
-    d.innerHTML = `<form method="dialog" class="card pad"><h3>${T("স্ক্রিপ্ট পেস্ট করুন", "Paste script")}</h3><p class="muted small">${T("প্রতি লাইনে “নাম: সংলাপ” লিখুন। মেজাজ দিতে চাইলে “নাম (খুশি): সংলাপ”। নতুন নাম নিজে থেকেই চরিত্র হয়ে যাবে।", "One “Name: line” per row. Add a mood like “Name (happy): line”. New names become characters.")}</p>
-      <textarea id="amPasteTxt" rows="10" placeholder="আনিকা: আজ কী রান্না হয়েছে?\nরাফি (খুশি): খিচুড়ি আর ইলিশ ভাজা!"></textarea>
-      <div class="row"><button value="ok" class="btn-primary" id="amPasteOk">${T("বসান", "Insert")}</button><button value="x" class="btn-ghost">${T("বাতিল", "Cancel")}</button><button value="x" class="btn-ghost" data-goto="script">${T("AI দিয়ে সাজান", "Arrange with AI")}</button></div></form>`;
+    const d = document.createElement("dialog"); d.id = "amPasteDlg"; d.className = "sp-dlg";
+    d.innerHTML = `<div class="sp">
+      <div class="sp-h"><div><b>${T("স্ক্রিপ্ট আনুন", "Bring a script")}</b><small>${T("যেকোনো AI দিয়ে লিখিয়ে এখানে পেস্ট করুন — চরিত্র, কণ্ঠ আর মেজাজ নিজে থেকেই বসে যাবে", "Have any AI write it, paste here — characters, voices and moods are detected")}</small></div><button class="sp-x" id="spClose">✕</button></div>
+      <div class="as-seg sp-tabs"><button data-t="ai">১. ${T("AI দিয়ে লেখান", "Write with AI")}</button><button data-t="paste">২. ${T("পেস্ট করুন", "Paste")}</button></div>
+      <div class="sp-body" id="spAI">
+        <label class="sp-l">${T("কী নিয়ে স্ক্রিপ্ট?", "What is it about?")}</label>
+        <input id="spTopic" placeholder="${T("যেমন: দুই ভাইবোনের ঈদের কেনাকাটা নিয়ে মজার ঝগড়া", "e.g. two siblings arguing while Eid shopping")}">
+        <label class="sp-l">${T("ধরন", "Type")}</label><div class="as-chips" id="spType"></div>
+        <div class="sp-two"><div><label class="sp-l">${T("চরিত্র", "Characters")}</label><div class="as-seg sm" id="spN"></div></div>
+          <div><label class="sp-l">${T("দৈর্ঘ্য", "Length")}</label><div class="as-seg sm" id="spLen"></div></div></div>
+        <label class="sp-tg"><input type="checkbox" id="spNarr"> ${T("কথক (বর্ণনাকারী) রাখুন", "Include a narrator")}</label>
+        <details class="sp-prompt"><summary>${T("AI-কে যে নির্দেশনা দেওয়া হবে (দেখুন)", "The instructions for the AI (view)")}</summary><pre id="spPrompt"></pre></details>
+        <button class="sp-copy" id="spCopy"><svg><use href="#i-clip"/></svg>${T("নির্দেশনা কপি করুন", "Copy instructions")}</button>
+        <div class="sp-open"><span>${T("কপি করে খুলুন:", "Copy & open:")}</span><a id="spGPT" target="_blank" rel="noopener">ChatGPT</a><a id="spGem" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini</a><a id="spCl" target="_blank" rel="noopener">Claude</a></div>
+        <div class="sp-step"><b>${T("এরপর", "Then")}</b> ${T("AI যে উত্তর দেবে পুরোটা কপি করে ২ নম্বর ধাপে পেস্ট করুন।", "copy the AI's whole answer and paste it in step 2.")} <button id="spGo">${T("২. পেস্ট করুন →", "2. Paste →")}</button></div>
+      </div>
+      <div class="sp-body hide" id="spPaste">
+        <textarea id="amPasteTxt" rows="9" placeholder="${T("AI-এর উত্তর বা নিজের লেখা স্ক্রিপ্ট এখানে পেস্ট করুন…", "Paste the AI's answer or your own script…")}"></textarea>
+        <div class="sp-tools"><button id="spPasteClip">${T("ক্লিপবোর্ড থেকে পেস্ট", "Paste from clipboard")}</button><button id="spFmt">${T("নমুনা ফরম্যাট বসান", "Insert format example")}</button></div>
+        <div class="sp-det" id="spDet"></div>
+        <details class="sp-rules"><summary>${T("নিজে লিখলে নিয়ম", "Rules if writing yourself")}</summary>
+          <ol><li>${T("প্রতি লাইনে", "Each line:")} <code>নাম (মেজাজ): সংলাপ</code></li><li>${T("শুরুতে চাইলে চরিত্র তালিকা:", "Optional cast list first:")} <code>চরিত্র:</code> ${T("তারপর", "then")} <code>নাম — নারী, তরুণ, উচ্ছল</code> ${T("আর শেষে", "then")} <code>সংলাপ:</code></li><li>${T("আবেগ:", "Emotions:")} <code>[হাসি] [দীর্ঘশ্বাস] [কান্না] [বিরতি]</code> …</li><li>${T("বর্ণনা লিখতে চরিত্রের নাম দিন “কথক”", "Use “কথক” for narration")}</li></ol></details>
+        <div class="sp-foot"><div class="as-seg sm sp-mode"><button data-r="1">${T("নতুন করে বসান", "Replace")}</button><button data-r="0">${T("শেষে যোগ করুন", "Append")}</button></div><button class="sp-ok" id="amPasteOk" disabled></button></div>
+      </div></div>`;
     document.body.appendChild(d);
-    $("[data-goto]", d).onclick = () => { d.close(); showTab("script"); };
-    $("#amPasteOk").onclick = () => {
-      const rows = $("#amPasteTxt").value.replace(/\r/g, "").split("\n").map((x) => x.trim()).filter(Boolean); if (!rows.length) return;
-      const lines = []; let lastC = null;
-      for (const row of rows) {
-        const m = row.match(/^([^:：()\n]{1,24})\s*(?:\(([^)]{1,20})\))?\s*[:：]\s*(.+)$/);
-        if (m) {
-          const name = m[1].trim(); let c = md.chars.find((x) => x.name === name);
-          if (!c) { const fem = /আপু|মা\b|দাদি|নানি|আন্টি|বোন|মেয়ে|নারী|[াি]কা$|তি$|^(আনিকা|মিম|রিমা|সুমি|নীলা|তানিয়া|লিমা|রুমা)/.test(name); const used = md.chars.map((x) => x.voice); const pool = (fem ? FPOOL : MPOOL).filter((v) => !used.includes(v)); c = { id: muid(), name, voice: pool[0] || (fem ? FPOOL : MPOOL)[0], mood: "natural", energy: 2 }; md.chars.push(c); }
-          if (m[2]) { const mm = MOODS.find((x) => x[1] === m[2].trim() || x[2].toLowerCase() === m[2].trim().toLowerCase()); if (mm) c.mood = mm[0]; }
-          lines.push({ id: muid(), c: c.id, text: m[3].trim() }); lastC = c;
-        } else if (lastC) lines.push({ id: muid(), c: lastC.id, text: row });
-        else lines.push({ id: muid(), c: md.chars[0].id, text: row });
-      }
-      const keep = md.lines.filter((l) => l.text.trim()); md.lines = keep.concat(lines);
-      const usedIds = new Set(md.lines.map((l) => l.c)); md.chars = md.chars.filter((c) => usedIds.has(c.id) || md.chars.length <= 2);
-      if (!mchar(mSel)) mSel = md.chars[0].id; msave(); renderMulti(); voices();
+    const showT = (t) => { pTab = t; $$(".sp-tabs button", d).forEach((b) => b.classList.toggle("on", b.dataset.t === t)); $("#spAI").classList.toggle("hide", t !== "ai"); $("#spPaste").classList.toggle("hide", t !== "paste"); if (t === "paste") setTimeout(() => $("#amPasteTxt").focus(), 50); };
+    $$(".sp-tabs button", d).forEach((b) => (b.onclick = () => showT(b.dataset.t)));
+    $("#spClose").onclick = () => d.close(); d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
+    const refresh = () => {
+      LS.set("promptOpts", pst);
+      $("#spType").innerHTML = PTYPES.map(([k, l]) => `<button type="button" data-k="${k}" class="${k === pst.type ? "on" : ""}">${l}</button>`).join("");
+      $$("#spType button").forEach((b) => (b.onclick = () => { pst.type = b.dataset.k; refresh(); }));
+      $("#spN").innerHTML = [2, 3, 4, 5].map((n) => `<button type="button" data-n="${n}" class="${n === pst.n ? "on" : ""}">${bnNum(n)}</button>`).join("");
+      $$("#spN button").forEach((b) => (b.onclick = () => { pst.n = +b.dataset.n; refresh(); }));
+      $("#spLen").innerHTML = PLEN.map(([k, l]) => `<button type="button" data-k="${k}" class="${k === pst.len ? "on" : ""}">${l}</button>`).join("");
+      $$("#spLen button").forEach((b) => (b.onclick = () => { pst.len = b.dataset.k; refresh(); }));
+      $("#spNarr").checked = !!pst.narr;
+      const p = buildPrompt(); $("#spPrompt").textContent = p;
+      $("#spGPT").href = "https://chatgpt.com/?q=" + encodeURIComponent(p); $("#spCl").href = "https://claude.ai/new?q=" + encodeURIComponent(p);
     };
+    $("#spTopic").value = pst.topic; $("#spTopic").oninput = (e) => { pst.topic = e.target.value; refresh(); };
+    $("#spNarr").onchange = (e) => { pst.narr = e.target.checked; refresh(); };
+    const copyP = async () => { try { await navigator.clipboard.writeText(buildPrompt()); toast(T("কপি হয়েছে ✓ — এখন AI-তে পেস্ট করুন", "Copied ✓ — paste it into the AI")); } catch { toast(T("কপি হলো না — নির্দেশনা খুলে হাতে কপি করুন", "Copy failed — open the instructions and copy by hand")); $(".sp-prompt", d).open = true; } };
+    $("#spCopy").onclick = copyP; ["#spGPT", "#spGem", "#spCl"].forEach((s) => ($(s).onclick = () => { copyP(); setTimeout(() => showT("paste"), 400); }));
+    $("#spGo").onclick = () => showT("paste");
+    $("#spFmt").onclick = () => { $("#amPasteTxt").value = SAMPLE_FMT; detect(); };
+    $("#spPasteClip").onclick = async () => { try { $("#amPasteTxt").value = await navigator.clipboard.readText(); detect(); } catch { toast(T("ক্লিপবোর্ড পড়া গেল না — লম্বা চেপে পেস্ট করুন", "Could not read clipboard — long-press to paste")); } };
+    $$(".sp-mode button", d).forEach((b) => (b.onclick = () => { pReplace = b.dataset.r === "1"; $$(".sp-mode button", d).forEach((x) => x.classList.toggle("on", x === b)); }));
+    let parsed = null;
+    const detect = () => {
+      const raw = $("#amPasteTxt").value; parsed = raw.trim() ? parseScript2(raw) : null;
+      const box = $("#spDet"), ok = $("#amPasteOk");
+      if (!parsed || !parsed.lines.length) { box.innerHTML = raw.trim() ? `<p class="sp-warn">${T("কোনো সংলাপ চেনা যায়নি। প্রতি লাইন “নাম: সংলাপ” ফরম্যাটে আছে কিনা দেখুন।", "No lines recognised. Check the “Name: line” format.")}</p>` : ""; ok.disabled = true; ok.textContent = T("বসান", "Insert"); return; }
+      const chips = parsed.chars.map((c) => { const v = voiceById(c.voice); const n = parsed.lines.filter((l) => l.name === c.name).length; return `<span class="sp-c"><img src="${avatarURL(v.id, v.g)}" alt=""><span><b>${esc(c.name)}</b><small>${c.gender === "female" ? T("নারী", "F") : T("পুরুষ", "M")}${c.age ? " · " + ({ child: T("শিশু", "child"), old: T("বৃদ্ধ", "old"), young: T("তরুণ", "young") }[c.age]) : ""} · ${esc(vName(v))} · ${bnNum(n)}</small></span></span>`; }).join("");
+      const moods = new Set(parsed.lines.map((l) => l.mood).filter(Boolean)).size, tags = parsed.lines.reduce((s, l) => s + (l.text.match(/<[^>]+>/g) || []).length, 0);
+      box.innerHTML = `<div class="sp-dh">${T(`✓ ${bnNum(parsed.chars.length)}টি চরিত্র · ${bnNum(parsed.lines.length)}টি সংলাপ${moods ? ` · ${bnNum(moods)} রকম মেজাজ` : ""}${tags ? ` · ${bnNum(tags)}টি আবেগ-ট্যাগ` : ""}`, `✓ ${parsed.chars.length} characters · ${parsed.lines.length} lines${moods ? ` · ${moods} moods` : ""}${tags ? ` · ${tags} tags` : ""}`)}</div><div class="sp-cs">${chips}</div>${parsed.warns.length ? `<p class="sp-warn">${T(`${bnNum(parsed.warns.length)}টি লাইনে নাম পাওয়া যায়নি — আগের সংলাপের সাথে জুড়ে দেওয়া হয়েছে (লাইন ${parsed.warns.slice(0, 5).map(bnNum).join(", ")})`, `${parsed.warns.length} lines had no name and were joined to the previous line`)}</p>` : ""}`;
+      ok.disabled = false; ok.textContent = T(`${bnNum(parsed.lines.length)}টি সংলাপ বসান`, `Insert ${parsed.lines.length} lines`);
+    };
+    $("#amPasteTxt").oninput = detect;
+    $("#amPasteOk").onclick = () => {
+      if (!parsed) return;
+      const keepChars = pReplace ? [] : md.chars.slice();
+      const map = {}; parsed.chars.forEach((c) => { let x = keepChars.find((k) => k.name === c.name); if (!x) { x = { id: muid(), name: c.name, voice: c.voice, mood: /কথক|narrator/i.test(c.name) ? "story" : "natural", energy: 2 }; keepChars.push(x); } map[c.name] = x.id; });
+      const nl = parsed.lines.map((l) => ({ id: muid(), c: map[l.name], text: l.text, mood: l.mood || "" }));
+      md.chars = keepChars; md.lines = pReplace ? nl : md.lines.filter((l) => l.text.trim()).concat(nl); mSel = md.chars[0].id;
+      msave(); renderMulti(); voices(); d.close(); toast(T(`✓ ${bnNum(nl.length)}টি সংলাপ বসানো হলো`, `✓ ${nl.length} lines inserted`));
+    };
+    d.addEventListener("kontho-open", () => { refresh(); showT(md.lines.some((l) => l.text.trim()) ? "paste" : pTab); $$(".sp-mode button", d).forEach((x) => x.classList.toggle("on", (x.dataset.r === "1") === pReplace)); detect(); });
   }
   function charDialog(c) {
     let d = $("#amCharDlg"); if (!d) { d = document.createElement("dialog"); d.id = "amCharDlg"; d.className = "am-dlg"; document.body.appendChild(d); }
@@ -218,7 +345,7 @@
       el.innerHTML = `<button class="am-av" title="${T("চরিত্র বদলান", "Switch character")}"><img src="${avatarURL(v.id, v.g)}" alt=""><i>⇅</i></button>
         <div class="am-bub"><b></b><textarea rows="1"></textarea>${st ? `<button class="am-st ${st}">${st === "run" ? '<i class="spin"></i>' : st === "ok" ? '<svg><use href="#i-play"/></svg>' : "!"}</button>` : ""}</div>
         <button class="am-x" title="${T("মুছুন", "Delete")}">✕</button>`;
-      $("b", el).textContent = c.name; const ta = $("textarea", el); ta.value = l.text; ta.placeholder = T(`${c.name} কী বলবে?`, `What does ${c.name} say?`);
+      $("b", el).textContent = c.name + (l.mood ? " · " + l.mood : ""); const ta = $("textarea", el); ta.value = l.text; ta.placeholder = T(`${c.name} কী বলবে?`, `What does ${c.name} say?`);
       const fit = () => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; }; requestAnimationFrame(fit);
       ta.oninput = () => { l.text = ta.value; fit(); msave(); counts(); };
       $(".am-av", el).onclick = () => { const i = md.chars.indexOf(c); l.c = md.chars[(i + 1) % md.chars.length].id; msave(); renderMulti(); };
@@ -249,7 +376,7 @@
         const k = mkey(l); pg.querySelector("i").style.width = (done / todo.length) * 100 + "%"; pg.querySelector("span").textContent = T(`${bnNum(done + 1)}/${bnNum(todo.length)} সংলাপ তৈরি হচ্ছে…`, `Making ${done + 1}/${todo.length}…`);
         if (!mcache.has(k)) {
           const c = mchar(l.c) || md.chars[0]; mstate[l.id] = "run"; renderMulti();
-          try { const parts = []; for (const ch of chunkText(applyDict(l.text))) { parts.push(trimSilence(await synth({ text: ch, voice: c.voice, style: mstyle(c), model: $("#model").value, signal: mAbort.signal }), 0.012, 60)); parts.push(silence(140)); } mcache.set(k, concat(parts)); delete mstate[l.id]; }
+          try { const parts = []; for (const ch of chunkText(applyDict(l.text))) { parts.push(trimSilence(await synth({ text: ch, voice: c.voice, style: mstyle(c, l), model: $("#model").value, signal: mAbort.signal }), 0.012, 60)); parts.push(silence(140)); } mcache.set(k, concat(parts)); delete mstate[l.id]; }
           catch (e) { delete mstate[l.id]; if (e.name === "AbortError" || e.message === "NO_KEY" || e.message === "BAD_KEY") throw e; mstate[l.id] = "err"; toast("⚠ " + c.name + ": " + e.message, 6000); }
         }
         done++;

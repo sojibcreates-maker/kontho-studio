@@ -711,3 +711,30 @@ html:root.ta .chips button{background:#fff;border-color:transparent}html:root.ta
 .am-dlg{border:0;padding:0;background:transparent;max-width:520px;width:calc(100% - 24px)}.am-dlg::backdrop{background:rgba(0,0,0,.55)}
 .am-dlg .card{border-radius:22px}.am-dlg h3{font-weight:400;font-size:20px;margin:0 0 8px}.am-dlg textarea{width:100%;margin:10px 0}.am-dlg .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.am-dlg .danger{color:#D14343}
 @media (max-width:860px){.am-top{grid-template-columns:1.4fr 1fr}.am-paste,.am-sample{font-size:14px;padding:12px 8px}}
+/* ===== Script import dialog ===== */
+.sp-dlg{border:0;padding:0;background:transparent;width:min(640px,calc(100% - 20px));max-height:calc(100dvh - 24px)}
+.sp-dlg::backdrop{background:rgba(8,7,12,.7);backdrop-filter:blur(6px)}
+.sp{background:#fff;color:#14161C;border-radius:26px;padding:20px;display:flex;flex-direction:column;gap:14px;max-height:calc(100dvh - 24px);overflow:auto}
+.sp-h{display:flex;gap:12px;align-items:flex-start}.sp-h b{display:block;font-weight:400;font-size:22px}.sp-h small{display:block;color:#6B7280;font-size:13px;margin-top:2px}
+.sp-x{margin-left:auto;flex:none;width:36px;height:36px;border-radius:50%;background:#F0EFF3;color:#333}
+.sp-tabs button{font-size:14.5px;padding:10px 6px}
+.sp-body{display:flex;flex-direction:column;gap:10px}
+.sp-l{font-size:13px;color:#6B7280;margin-top:4px}
+.sp input:not([type]),.sp textarea{width:100%;background:#F7F6F2!important;border:1px solid #E8E6E0!important;border-radius:14px!important;padding:12px 14px!important;color:#14161C!important;font-size:16px!important}
+.sp textarea{line-height:1.7!important;min-height:180px}
+.sp-two{display:grid;grid-template-columns:1fr 1.3fr;gap:12px}
+.sp-tg{display:flex;align-items:center;gap:8px;font-size:14.5px;color:#333;margin-top:4px}.sp-tg input{width:18px;height:18px;accent-color:#F26B3A}
+.sp-prompt{background:#F7F6F2;border-radius:14px;padding:10px 14px}.sp-prompt summary{cursor:pointer;font-size:13.5px;color:#F26B3A}
+.sp-prompt pre{white-space:pre-wrap;font-family:inherit;font-size:13px;line-height:1.7;color:#444;margin:10px 0 0;max-height:240px;overflow:auto}
+.sp-copy{display:flex;align-items:center;justify-content:center;gap:8px;background:#111318;color:#fff;border-radius:16px;padding:14px;font-size:16px}.sp-copy svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7}
+.sp-open{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:#6B7280}.sp-open a{border:1px solid #E8E6E0;border-radius:99px;padding:6px 14px;color:#14161C!important;font-size:13.5px;text-decoration:none}
+.sp-step{background:#FFF4EA;border-radius:14px;padding:12px 14px;font-size:13.5px;color:#7C2D12;line-height:1.6}.sp-step b{font-weight:400;color:#C2410C}.sp-step button{display:block;margin-top:8px;color:#fff;background:linear-gradient(135deg,#F5A54A,#F26B3A);border-radius:99px;padding:8px 16px;font-size:14px}
+.sp-tools{display:flex;gap:8px;flex-wrap:wrap}.sp-tools button{font-size:13px;border:1px solid #E8E6E0;border-radius:99px;padding:6px 12px;color:#333}
+.sp-det:empty{display:none}.sp-det{background:#F3FBF7;border:1px solid #CDEBDD;border-radius:16px;padding:12px}
+.sp-dh{font-size:14px;color:#1F7A55;margin-bottom:10px}
+.sp-cs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sp-c{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:8px;min-width:0}.sp-c img{width:34px;height:34px;border-radius:50%;flex:none}.sp-c span{min-width:0}.sp-c b{display:block;font-weight:400;font-size:14px}.sp-c small{display:block;font-size:11.5px;color:#6B7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-warn{font-size:12.5px;color:#B45309;margin:8px 0 0}
+.sp-rules{font-size:13px;color:#555}.sp-rules summary{cursor:pointer;color:#F26B3A}.sp-rules ol{margin:8px 0 0;padding-left:20px;line-height:1.9}.sp-rules code{background:#F1EFEA;border-radius:6px;padding:1px 6px;font-family:inherit}
+.sp-foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;bottom:-20px;background:#fff;padding:10px 0 4px}
+.sp-mode{flex:1;min-width:220px}.sp-ok{flex:1;min-width:160px;color:#fff;border-radius:99px;padding:14px;font-size:16px;background:linear-gradient(135deg,#F5A54A,#F26B3A);box-shadow:0 12px 26px -12px rgba(242,107,58,.8)}.sp-ok:disabled{opacity:.45;box-shadow:none}
+@media (max-width:560px){.sp{padding:16px;border-radius:22px}.sp-two,.sp-cs{grid-template-columns:1fr}}
