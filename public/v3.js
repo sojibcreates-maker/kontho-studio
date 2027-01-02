@@ -200,7 +200,7 @@ function drawReel(c, res, t, pieces, W, H) {
   const [a, b] = REEL_BG[reelStyle]; const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(0, 0, W, H);
   const light = reelStyle === "paper"; const fg = light ? "#111318" : "#ffffff"; const hl = light ? "#F26B3A" : reelStyle === "sunset" ? "#1B1E25" : "#FFC15C";
   // brand
-  c.fillStyle = light ? "rgba(17,19,24,.55)" : "rgba(255,255,255,.7)"; c.font = `600 ${W * 0.035}px "Hind Siliguri", sans-serif`; c.textAlign = "center"; c.fillText("কণ্ঠ স্টুডিও", W / 2, H * 0.08);
+  c.fillStyle = light ? "rgba(17,19,24,.55)" : "rgba(255,255,255,.7)"; c.font = `600 ${W * 0.035}px "Tiro Bangla", serif`; c.textAlign = "center"; c.fillText("কণ্ঠ স্টুডিও", W / 2, H * 0.08);
   // speaker avatar
   const p = pieces.find((x) => t >= x.start && t < x.end) || pieces[pieces.length - 1];
   // waveform (live amplitude)
@@ -210,8 +210,8 @@ function drawReel(c, res, t, pieces, W, H) {
   // subtitle with word highlight
   let txt = p.text, spk = ""; const mm = txt.match(/^([^:]{1,24}):\s(.+)$/); if (mm) { spk = mm[1]; txt = mm[2]; }
   const words = txt.split(" "); const frac = Math.min(1, (t - p.start) / Math.max(0.01, p.end - p.start)); const cur = Math.floor(frac * words.length);
-  c.font = `700 ${W * 0.068}px "Hind Siliguri", sans-serif`; const lines = wrapWords(c, words, W * 0.84); const lh = W * 0.1; let y = H * 0.45 - ((lines.length - 1) * lh) / 2; let k = 0;
-  if (spk) { c.font = `600 ${W * 0.042}px "Hind Siliguri", sans-serif`; c.fillStyle = hl; c.fillText(spk, W / 2, y - lh * 0.95); c.font = `700 ${W * 0.068}px "Hind Siliguri", sans-serif`; }
+  c.font = `700 ${W * 0.068}px "Tiro Bangla", serif`; const lines = wrapWords(c, words, W * 0.84); const lh = W * 0.1; let y = H * 0.45 - ((lines.length - 1) * lh) / 2; let k = 0;
+  if (spk) { c.font = `600 ${W * 0.042}px "Tiro Bangla", serif`; c.fillStyle = hl; c.fillText(spk, W / 2, y - lh * 0.95); c.font = `700 ${W * 0.068}px "Tiro Bangla", serif`; }
   for (const ln of lines) { const full = ln.join(" "); let xx = W / 2 - c.measureText(full).width / 2; c.textAlign = "left"; for (const w of ln) { c.fillStyle = k <= cur ? (k === cur ? hl : fg) : (light ? "rgba(17,19,24,.35)" : "rgba(255,255,255,.45)"); c.fillText(w, xx, y); xx += c.measureText(w + " ").width; k++; } c.textAlign = "center"; y += lh; }
 }
 function openReel(res) {
