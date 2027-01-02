@@ -26,6 +26,7 @@
               <div><div class="as-lbl">${T("মডেল", "Model")}</div><div class="as-seg sm" id="asModel"><button data-v="gemini-3.8-flash-tts">3.8 Flash</button><button data-v="gemini-3.8-flash-lite-tts">Lite</button></div></div>
             </div>
             <button class="am-key" type="button"><svg><use href="#i-key"/></svg>${T("ভয়েস বানাতে আগে API key বসান", "Add an API key to make voices")}<b>${T("বসান", "Add")} ›</b></button>
+            <div class="as-lbl">${T("ফাইনাল স্পিড", "Final speed")}</div><div class="as-seg sm as-rate"><button data-v="0.85">${T("একটু ধীর", "Slower")}</button><button data-v="1">${T("স্বাভাবিক", "Normal")}</button><button data-v="1.1">${T("একটু দ্রুত", "Faster")}</button></div>
             <div class="as-gen"><div class="as-slot-gen"></div><div class="as-gmeta"><small id="asGMeta"></small><div class="as-slot-prog"></div></div></div>
           </div>
           <div class="as-card hide" id="asCardM">
@@ -41,6 +42,7 @@
               <div><div class="as-lbl">${T("মডেল", "Model")}</div><div class="as-seg sm" id="amModel"><button data-v="gemini-3.8-flash-tts">3.8 Flash</button><button data-v="gemini-3.8-flash-lite-tts">Lite</button></div></div>
             </div>
             <button class="am-key" type="button"><svg><use href="#i-key"/></svg>${T("ভয়েস বানাতে আগে API key বসান", "Add an API key to make voices")}<b>${T("বসান", "Add")} ›</b></button>
+            <div class="as-lbl">${T("ফাইনাল স্পিড", "Final speed")}</div><div class="as-seg sm as-rate"><button data-v="0.85">${T("একটু ধীর", "Slower")}</button><button data-v="1">${T("স্বাভাবিক", "Normal")}</button><button data-v="1.1">${T("একটু দ্রুত", "Faster")}</button></div>
             <div class="as-gen"><button class="am-gen" id="amGen"><svg><use href="#i-play"/></svg><span></span></button><button class="am-stop hide" id="amStop">■ ${T("থামান", "Stop")}</button></div>
             <div class="am-prog hide" id="amProg"><i></i><span></span></div>
           </div>
@@ -65,6 +67,7 @@
     mv("#genBtn", ".as-slot-gen"); mv("#stopBtn", ".as-slot-gen"); mv("#progress", ".as-slot-prog");
     mv("#numHint", ".as-slot-out"); mv("#out", ".as-slot-out");
     initMulti();
+    $$(".as-rate button", root).forEach((b) => (b.onclick = () => { const r = $("#rate"); r.value = b.dataset.v; r.dispatchEvent(new Event("input")); mMix = null; sync(); }));
     $$(".as-mode button", root).forEach((b) => (b.onclick = () => setMode(b.dataset.m)));
     $("#asSample").onclick = () => { const s = T("শীতের সকালে কুয়াশা ভেদ করে সূর্য উঠল। গ্রামের মেঠোপথে তখন খেজুর রসের হাঁড়ি নিয়ে ফিরছে গাছিরা। দাদি বললেন, এবার নাকি ১২৫ হাঁড়ি রস উঠেছে।", "The winter sun broke through the fog."); const t = $("#txt"); t.value = s; t.dispatchEvent(new Event("input")); t.focus(); };
     $$("#asPace button").forEach((b) => (b.onclick = () => { const p = $("#pace"); p.value = b.dataset.v; p.dispatchEvent(new Event("input")); sync(); }));
@@ -119,6 +122,7 @@
     $("#asEnergy").style.setProperty("--p", e + "%");
     const m = MOODS.find((x) => x[0] === selMood) || MOODS[0]; const v = voiceById(selVoice);
     $("#asGMeta").textContent = `${vName(v)} · ${lang === "en" ? m[2] : m[1]} · WAV/MP3/${T("ভিডিও", "video")}`;
+    $$(".as-rate button").forEach((b) => b.classList.toggle("on", Math.abs(+b.dataset.v - +$("#rate").value) < 0.02));
     moodChips(); voices();
   }
   function setMode(m) {
@@ -384,7 +388,7 @@
         const k = mkey(l); pg.querySelector("i").style.width = (done / todo.length) * 100 + "%"; pg.querySelector("span").textContent = T(`${bnNum(done + 1)}/${bnNum(todo.length)} সংলাপ তৈরি হচ্ছে…`, `Making ${done + 1}/${todo.length}…`);
         if (!mcache.has(k)) {
           const c = mchar(l.c) || md.chars[0]; mstate[l.id] = "run"; renderMulti();
-          try { const parts = []; for (const ch of chunkText(applyDict(l.text))) { parts.push(trimSilence(await synth({ text: ch, voice: c.voice, style: mstyle(c, l), model: $("#model").value, signal: mAbort.signal }), 0.012, 60)); parts.push(silence(140)); } mcache.set(k, concat(parts)); delete mstate[l.id]; }
+          try { const parts = []; for (const ch of chunkText(applyDict(l.text))) { parts.push(trimSilence(await synth({ text: ch, voice: c.voice, style: mstyle(c, l), model: $("#model").value, signal: mAbort.signal }), 0.012, 60)); parts.push(silence(220)); } mcache.set(k, concat(parts)); delete mstate[l.id]; }
           catch (e) { delete mstate[l.id]; if (e.name === "AbortError" || e.message === "NO_KEY" || e.message === "BAD_KEY") throw e; mstate[l.id] = "err"; toast("⚠ " + c.name + ": " + e.message, 6000); }
         }
         done++;
@@ -395,7 +399,7 @@
   }
   async function buildOut() {
     const parts = [], segs = []; let t = 0;
-    for (const l of md.lines) { const a = mready(l); if (!a) continue; const c = mchar(l.c) || md.chars[0]; segs.push({ start: t, end: t + a.length / SR, text: `${c.name}: ${l.text.replace(/<[^>]+>/g, "").trim()}` }); parts.push(a, silence(320)); t += a.length / SR + 0.32; }
+    for (const l of md.lines) { const a = mready(l); if (!a) continue; const c = mchar(l.c) || md.chars[0]; segs.push({ start: t, end: t + a.length / SR, text: `${c.name}: ${l.text.replace(/<[^>]+>/g, "").trim()}` }); parts.push(a, silence(450)); t += a.length / SR + 0.45; }
     if (!parts.length) return;
     const pp = await postProcess(concat(parts)); const audio = pp.audio || pp, lead = pp.lead ? pp.lead / SR : 0;
     mMix = { audio, segs: segs.map((s) => ({ ...s, start: s.start + lead, end: s.end + lead })), text: segs.map((s) => s.text).join("\n"), voice: md.chars[0].voice, mood: md.chars[0].mood, model: $("#model").value, title: T("মাল্টি-চরিত্র", "Multi-character") + " · " + md.chars.map((c) => c.name).join(", "), kind: "script" };
@@ -416,6 +420,10 @@
     o.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
   function mToggle() { if (!mPlayer) return; mPlayer.paused ? mPlayer.play() : mPlayer.pause(); }
+  PACE[1][2] = "speaking slowly and calmly, with clear pauses between sentences";
+  PACE[2][2] = "at a natural, relaxed, unhurried pace like a real person talking, never rushed, with short natural pauses between sentences";
+  PACE[3][2] = "a little faster than normal but still clear and natural";
+  document.addEventListener("DOMContentLoaded", () => { if (!LS.get("rateFix1", false)) { LS.set("rateFix1", true); LS.set("s:rate", "1"); const r = $("#rate"); if (r) { r.value = 1; r.dispatchEvent(new Event("input")); } } });
   window.KA = { show() { build(); setMode(mode); } };
   const _showTab = showTab;
   showTab = function (name, push) { _showTab(name, push); if (curTab === "studio") KA.show(); };
