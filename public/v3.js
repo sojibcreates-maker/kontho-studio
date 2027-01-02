@@ -6,12 +6,12 @@ Object.assign(EN, {
   t_home: "Home", t_book: "Audiobook & batch", t_compare: "Compare voices", usenums: "Read numbers in Bangla",
   h_badge: "AI casts voices from your script automatically", h_t1: "Your words,", h_t2: "in a living voice", h_t3: "— in Bangla.",
   h_p: "30 natural Bangla voices, emotion and style control, multi-character dramas and reel videos with subtitles — all in one place, free.",
-  h_start: "Start now", h_listen: "Listen to a sample", h_tr1: "No character limit", h_tr2: "No sign-up", h_tr3: "Files stay on your device", h_open: "Open in Studio",
-  m_story: "Story", m_news: "News", m_ad: "Advert", h_s1: "natural Bangla voices", h_s2: "reading styles & emotions", h_s3: "characters — long text auto-split", h_s4: "exports: MP3 · WAV · SRT · VTT · TXT · video",
+  h_start: "Start now", h_listen: "Listen to a sample", h_tr1: "Long text auto-splits", h_tr2: "No sign-up", h_tr3: "Files stay on your device", h_open: "Open in Studio",
+  m_story: "Story", m_news: "News", m_ad: "Advert", h_s1: "natural Bangla voices", h_s2: "reading styles & emotions", h_s3: "text — auto-split into chunks", h_s4: "exports: MP3 · WAV · SRT · VTT · TXT · video",
   h_e1: "USE CASES", h_uses: "What you can make", u1: "YouTube & reels", u1p: "Make a voice-over and download it as a vertical video with subtitles.", u2: "Audiobooks & stories", u2p: "Paste a whole book — split by chapter, one file each.", u3: "Audio dramas", u3p: "Paste a script; AI finds the characters and casts fitting voices.", u4: "Ads & promos", u4p: "Excited, confident ads — with background music.", u5: "Education", u5p: "Clear, slow narration for lectures and courses.", u6: "Batch audio", u6p: "One file per line — notifications, IVR, question banks at once.",
   h_e2: "HOW IT WORKS", h_steps: "Ready in three steps", st1: "Add a free key", st1p: "Get a free key from Google AI Studio in a minute. It stays in your browser.", st1b: "Add key →", st2: "Write, pick a voice", st2p: "Add text or a script, choose a voice and style, add laughs or pauses.", st2b: "Numbers are read in Bangla automatically — 125 → একশো পঁচিশ", st3: "Listen & download", st3p: "Audio in seconds. MP3, WAV, subtitles or a reel video.", st3b: "All history is saved on this device",
   h_e3: "VOICES", h_voices: "Find your voice", h_e4: "FEATURES", h_feat: "Everything professional work needs", f1: "Auto-casting from a script", f1p: "Paste a play or story. AI understands characters, gender, age and mood and gives each line the right voice. Remake any single line.", f2: "Reel video export", f2p: "Audio + word-highlighted subtitles as a 9:16 video — straight to Facebook/TikTok.", f3: "Compare voices", f3p: "Hear one line in three voices side by side and pick the best.", f4: "Audiobook mode", f4p: "Detects chapters — one file each, or all in one.", f5: "Design your own voice", f5p: "Describe a voice to create it, or remix an existing one.",
-  h_e5: "FAQ", h_faq: "Common questions", q1: "Is it really free?", a1: "Yes. It runs on your own free Gemini key. Within Google's free quota there is no cost, and we charge nothing.", q2: "Is my text or audio stored anywhere?", a2: "No. Text goes straight to Google to make audio; history lives only in your browser. Our server keeps nothing.", q3: "A word is pronounced wrong — what now?", a3: "Add it to the Pronunciation dictionary with how it should be read, e.g. AI → এআই.", q4: "Can I make long text or a whole book?", a4: "Yes. Long text is split automatically. For books use Audiobook & batch to get one file per chapter.", q5: "Can I use the audio on YouTube or for business?", a5: "Generally yes, under Google's Gemini API terms. Never clone someone's voice or deceive.", q6: "Can I install it on my phone?", a6: "Yes — use “Add to Home screen” in your browser menu.",
+  h_e5: "FAQ", h_faq: "Common questions", q1: "Is it really free?", a1: "Yes. It runs on your own free Gemini key. Within Google's free quota there is no cost, and we charge nothing.", q2: "Is my text or audio stored anywhere?", a2: "No. Text passes through our server to Google to make audio — it is never stored or logged there; history lives only in your browser.", q3: "A word is pronounced wrong — what now?", a3: "Add it to the Pronunciation dictionary with how it should be read, e.g. AI → এআই.", q4: "Can I make long text or a whole book?", a4: "Yes. Long text is split automatically, within Google's free quota limits. For books use Audiobook & batch to get one file per chapter.", q5: "Can I use the audio on YouTube or for business?", a5: "Generally yes, under Google's Gemini API terms. Never clone someone's voice or deceive.", q6: "Can I install it on my phone?", a6: "Yes — use “Add to Home screen” in your browser menu.",
   reel_h: "Reel video (9:16)", reel_p: "Vertical video with word-highlighted subtitles and a waveform — for Facebook Reels, TikTok and Shorts.", reel_style: "Background", rs_dark: "Dark", rs_sunset: "Sunset", rs_ocean: "Ocean", rs_paper: "Paper", reel_go: "Make & download video", close: "Close",
   cmp_p: "Make one line in three voices, listen side by side, then send your favourite to the Studio.", cmp_txt: "Line", cmp_go: "Compare",
   bk_book: "📚 Audiobook (by chapter)", bk_batch: "🗂 Batch (one file per line)", bk_ex: "Insert example", bk_uses: "Voice and style follow the Studio:", bk_change: "Change →", bk_go: "Make all", bk_all: "All in one MP3",
@@ -60,7 +60,7 @@ const _renderCounter = renderCounter;
 renderCounter = function () { _renderCounter(); renderNumHint(); };
 
 /* ---------------- home ---------------- */
-let homeMood = "story", homeAudio = null;
+let homeMood = "story", homeAudio = null, homeBusy = false;
 function renderHome() {
   const v = voiceById(selVoice);
   $("#hDemoAv").src = avatarURL(v.id, v.g); $("#hDemoName").textContent = vName(v); $("#hDemoTrait").textContent = vTrait(v) + " · " + (v.g === "f" || v.g === "female" ? T("নারী", "Female") : T("পুরুষ", "Male"));
@@ -80,14 +80,17 @@ function renderHome() {
 async function playHomeDemo() {
   const btn = $("#hDemoPlay"); const setI = (i) => ($("use", btn) ? $("use", btn).setAttribute("href", "#i-" + i) : 0);
   if (homeAudio && !homeAudio.paused) { homeAudio.pause(); return; }
-  const text = $("#hDemoTxt").value.trim(); if (!text) return;
-  const key = [selVoice, homeMood, text].join("|");
+  const text = $("#hDemoTxt").value.trim(); if (!text || homeBusy) return;
+  const key = [selVoice, homeMood, text, $("#optNums")?.checked ? 1 : 0].join("|");
   if (!homeAudio || homeAudio.dataset.k !== key) {
-    btn.innerHTML = "…";
+    homeBusy = true; btn.innerHTML = "…";
     try {
-      const a = await synth({ text: applyDict(text), voice: selVoice, style: buildStyle(homeMood), model: "gemini-3.8-flash-tts" });
-      homeAudio = new Audio(URL.createObjectURL(encodeWAV(trimSilence(a)))); homeAudio.dataset.k = key;
-    } catch (e) { btn.innerHTML = '<svg><use href="#i-play"/></svg>'; if (e.message !== "NO_KEY") toast("⚠ " + e.message); return; }
+      const parts = [];
+      for (const c of chunkText(applyDict(text))) parts.push(trimSilence(await synth({ text: c, voice: selVoice, style: buildStyle(homeMood), model: "gemini-3.8-flash-tts" })));
+      if (homeAudio) { homeAudio.pause(); URL.revokeObjectURL(homeAudio.src); }
+      homeAudio = new Audio(URL.createObjectURL(encodeWAV(concat(parts)))); homeAudio.dataset.k = key;
+    } catch (e) { btn.innerHTML = '<svg><use href="#i-play"/></svg>'; if (e.message !== "NO_KEY" && e.message !== "BAD_KEY") toast("⚠ " + e.message); return; }
+    finally { homeBusy = false; }
     btn.innerHTML = '<svg><use href="#i-play"/></svg>';
   }
   const bars = $$("#hDemoWave i");
@@ -97,9 +100,14 @@ async function playHomeDemo() {
 }
 
 /* ---------------- compare ---------------- */
+let cmpLang = "";
 function renderCompare() {
-  const box = $("#cmpSel"); if (box.childElementCount) return;
-  const picks = LS.get("cmpVoices", ["Fenrir", "Puck", "Sadachbia"]);
+  const box = $("#cmpSel"); if (box.childElementCount && cmpLang === lang) return;
+  cmpLang = lang; box.innerHTML = ""; $("#cmpMood").innerHTML = "";
+  let picks = LS.get("cmpVoices", ["Fenrir", "Puck", "Sadachbia"]);
+  if (!Array.isArray(picks)) picks = [];
+  picks = picks.filter((id) => typeof id === "string" && allVoices().some((v) => v.id === id));
+  while (picks.length < 3) picks.push(["Fenrir", "Puck", "Sadachbia"][picks.length]);
   picks.forEach((id, i) => {
     const s = document.createElement("select"); s.className = "cmpv";
     allVoices().forEach((v) => s.add(new Option(`${vName(v)} · ${vTrait(v)}`, v.id, false, v.id === id)));
@@ -111,7 +119,7 @@ function renderCompare() {
 async function runCompare() {
   const text = $("#cmpTxt").value.trim(); if (!text) return;
   const ids = $$(".cmpv").map((x) => x.value); const style = buildStyle($("#cmpMood").value);
-  const out = $("#cmpOut"); out.innerHTML = ""; $("#cmpBtn").disabled = true;
+  const out = $("#cmpOut"); $$("audio", out).forEach((a) => URL.revokeObjectURL(a.src)); out.innerHTML = ""; $("#cmpBtn").disabled = true;
   const cards = ids.map((id) => {
     const v = voiceById(id); const el = document.createElement("div"); el.className = "card cmpc";
     el.innerHTML = `<div class="hd"><img src="${avatarURL(v.id, v.g)}" alt=""><div><b></b><small></small></div></div><div class="muted small st">${T("বানানো হচ্ছে…", "Making…")}</div>`;
@@ -120,10 +128,12 @@ async function runCompare() {
   await Promise.all(ids.map(async (id, i) => {
     const el = cards[i];
     try {
-      const a = trimSilence(await synth({ text: applyDict(text), voice: id, style, model: "gemini-3.8-flash-tts" }));
+      const parts = [];
+      for (const c of chunkText(applyDict(text))) parts.push(trimSilence(await synth({ text: c, voice: id, style, model: "gemini-3.8-flash-tts" })));
+      const a = concat(parts);
       $(".st", el).outerHTML = `<audio controls src="${URL.createObjectURL(encodeWAV(a))}"></audio><button class="btn-ghost pick">✓ ${T("এটাই নিন", "Use this voice")}</button>`;
       $(".pick", el).onclick = () => { $$(".cmpc").forEach((c) => c.classList.toggle("win", c === el)); pickVoice(id); };
-    } catch (e) { $(".st", el).textContent = e.message === "NO_KEY" ? T("key লাগবে", "Key needed") : "⚠ " + e.message; }
+    } catch (e) { $(".st", el).textContent = e.message === "NO_KEY" || e.message === "BAD_KEY" ? T("key লাগবে", "Key needed") : "⚠ " + e.message; }
   }));
   $("#cmpBtn").disabled = false;
 }
@@ -153,7 +163,8 @@ function renderBookInfo() {
 }
 async function runBook() {
   const parts = splitBook($("#bookTxt").value); if (!parts.length) return toast(T("আগে লেখা দিন", "Add text first"));
-  bookAbort = new AbortController(); bookResults = []; const list = $("#bookList"); list.innerHTML = "";
+  if (parts.length > 50 && !confirm(T(`${bnNum(parts.length)}টি ফাইল বানানো হবে — Google-এর ফ্রি quota অনেকটা খরচ হতে পারে। চালিয়ে যাবেন?`, `${parts.length} files will be made — this can use much of Google's free quota. Continue?`))) return;
+  bookAbort = new AbortController(); bookResults = []; const list = $("#bookList"); $$("audio", list).forEach((a) => URL.revokeObjectURL(a.src)); list.innerHTML = "";
   $("#bookBtn").disabled = true; $("#bookStop").classList.remove("hide"); $("#bookAll").classList.add("hide");
   const style = buildStyle(selMood, $("#customStyle").value.trim()); const model = $("#model").value;
   const rows = parts.map((p) => { const el = document.createElement("div"); el.className = "bk"; el.innerHTML = `<span class="n">${bnNum(p.n)}</span><div style="min-width:0"><div class="t"></div><div class="m">${T("অপেক্ষায়", "Waiting")}</div></div><div class="dl"></div>`; $(".t", el).textContent = p.title; list.appendChild(el); return el; });
@@ -168,21 +179,21 @@ async function runBook() {
         const name = `kontho-${bookMode}-${String(parts[i].n).padStart(2, "0")}`;
         $(".m", el).innerHTML = `<audio controls src="${URL.createObjectURL(encodeWAV(audio))}"></audio>`;
         $(".dl", el).innerHTML = `<button><svg><use href="#i-down"/></svg>MP3</button>`;
-        $(".dl button", el).onclick = async (e) => { e.currentTarget.disabled = true; download(await encodeMP3([audio], SR, 128), name + ".mp3"); e.currentTarget.disabled = false; };
-      } catch (e) { if (e.name === "AbortError" || e.message === "NO_KEY") throw e; el.classList.add("err"); $(".m", el).textContent = "⚠ " + e.message; }
+        $(".dl button", el).onclick = async (e) => { const btn = e.currentTarget; btn.disabled = true; try { download(await encodeMP3([audio], SR, 128), name + ".mp3"); } catch (err) { toast("⚠ " + err.message); } finally { btn.disabled = false; } };
+      } catch (e) { if (e.name === "AbortError" || e.message === "NO_KEY" || e.message === "BAD_KEY") throw e; el.classList.add("err"); $(".m", el).textContent = "⚠ " + e.message; }
     }
     if (bookResults.filter(Boolean).length > 1) $("#bookAll").classList.remove("hide");
     toast(T("সব তৈরি ✓", "All done ✓"));
-  } catch (e) { if (e.name !== "AbortError" && e.message !== "NO_KEY") toast("⚠ " + e.message); }
-  finally { prog("#progress4", null); $("#bookBtn").disabled = false; $("#bookStop").classList.add("hide"); }
+  } catch (e) { if (e.name === "AbortError") toast(T("থামানো হয়েছে — তৈরি ফাইলগুলো নিচে আছে", "Stopped — finished files are below")); else if (e.message !== "NO_KEY" && e.message !== "BAD_KEY") toast("⚠ " + e.message); }
+  finally { prog("#progress4", null); $("#bookBtn").disabled = false; $("#bookStop").classList.add("hide"); if (bookResults.filter(Boolean).length > 1) $("#bookAll").classList.remove("hide"); }
 }
 async function bookAllMp3() {
   const parts = []; bookResults.forEach((a) => { if (a) parts.push(a, silence(1200)); });
-  const b = $("#bookAll"); b.disabled = true; download(await encodeMP3([concat(parts)], SR, 128), `kontho-${bookMode}-all.mp3`); b.disabled = false;
+  const b = $("#bookAll"); b.disabled = true; try { download(await encodeMP3([concat(parts)], SR, 128), `kontho-${bookMode}-all.mp3`); } catch (e) { toast("⚠ " + e.message); } finally { b.disabled = false; }
 }
 
 /* ---------------- reel video ---------------- */
-let reelRes = null, reelStyle = "dark", reelBusy = false;
+let reelRes = null, reelStyle = "dark", reelBusy = false, reelCancel = false;
 const REEL_BG = { dark: ["#1B1E25", "#0E1014"], sunset: ["#F5A54A", "#F26B3A"], ocean: ["#3A6FF2", "#8B5CF6"], paper: ["#FBFAF7", "#ECEAE4"] };
 function wrapWords(c, words, maxW) { const lines = []; let cur = []; for (const w of words) { const t = [...cur, w].join(" "); if (c.measureText(t).width > maxW && cur.length) { lines.push(cur); cur = [w]; } else cur.push(w); } if (cur.length) lines.push(cur); return lines; }
 function drawReel(c, res, t, pieces, W, H) {
@@ -211,25 +222,28 @@ function openReel(res) {
   if (!d.open) d.showModal();
 }
 async function recordReel() {
-  if (reelBusy || !reelRes) return; const res = reelRes; reelBusy = true; $("#reelGo").disabled = true;
+  if (reelBusy || !reelRes) return; const res = reelRes; reelBusy = true; reelCancel = false; $("#reelGo").disabled = true; let ac = null;
   const cv = $("#reelCanvas"); const c = cv.getContext("2d"); const W = 720, H = 1280; const pieces = subPieces(res.segs); const dur = res.audio.length / SR;
   try {
     await document.fonts?.ready;
-    const ac = new AudioContext(); const buf = ac.createBuffer(1, res.audio.length, SR); buf.copyToChannel(res.audio, 0);
+    ac = new AudioContext(); await ac.resume(); const buf = ac.createBuffer(1, res.audio.length, SR); buf.copyToChannel(res.audio, 0);
     const src = ac.createBufferSource(); src.buffer = buf; const dest = ac.createMediaStreamDestination(); src.connect(dest);
     const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
     const types = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
     const mime = types.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)); if (!mime) throw new Error(T("এই ব্রাউজারে ভিডিও রেকর্ড হয় না", "This browser can't record video"));
     const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 3_000_000 }); const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-    const done = new Promise((r) => (rec.onstop = r));
+    const done = new Promise((resolve, reject) => { rec.onstop = resolve; rec.onerror = (e) => reject(new Error(e.error?.message || T("রেকর্ড ব্যর্থ", "Recording failed"))); });
     rec.start(250); const t0 = ac.currentTime + 0.15; src.start(t0);
-    await new Promise((resolve) => { const f = () => { const t = ac.currentTime - t0; drawReel(c, res, Math.max(0, t), pieces, W, H); $("#reelStatus").textContent = T(`রেকর্ড হচ্ছে… ${Math.min(100, Math.round((t / dur) * 100))}%`, `Recording… ${Math.min(100, Math.round((t / dur) * 100))}%`); if (t < dur + 0.3) requestAnimationFrame(f); else resolve(); }; f(); });
-    rec.stop(); await done; ac.close();
+    await new Promise((resolve) => { const f = () => { const t = ac.currentTime - t0; drawReel(c, res, Math.max(0, t), pieces, W, H); $("#reelStatus").textContent = T(`রেকর্ড হচ্ছে… ${Math.min(100, Math.round((t / dur) * 100))}%`, `Recording… ${Math.min(100, Math.round((t / dur) * 100))}%`); if (t < dur + 0.3 && !reelCancel) requestAnimationFrame(f); else resolve(); }; f(); });
+    try { src.stop(); } catch {}
+    if (rec.state !== "inactive") rec.stop();
+    await done;
+    if (reelCancel) { $("#reelStatus").textContent = T("বাতিল করা হয়েছে", "Cancelled"); return; }
     const blob = new Blob(chunks, { type: mime.split(";")[0] }); const ext = mime.includes("mp4") ? "mp4" : "webm";
     download(blob, "kontho-reel." + ext);
     $("#reelStatus").textContent = T(`তৈরি ✓ (${ext.toUpperCase()})`, `Done ✓ (${ext.toUpperCase()})`) + (ext === "webm" ? T(" — ফেসবুক/ইউটিউব WebM নেয়; দরকার হলে টুলস থেকে কনভার্ট করুন।", " — Facebook/YouTube accept WebM.") : "");
   } catch (e) { $("#reelStatus").textContent = "⚠ " + e.message; }
-  finally { reelBusy = false; $("#reelGo").disabled = false; }
+  finally { reelBusy = false; $("#reelGo").disabled = false; if (ac && ac.state !== "closed") ac.close().catch(() => {}); }
 }
 // add "reel video" button to every result
 const _showResult = showResult;
@@ -240,24 +254,7 @@ showResult = function (sel, res, regen) {
   dl.insertBefore(b, dl.children[2] || null);
 };
 
-/* ---------------- per-line regenerate ---------------- */
-const _renderLines = renderLines;
-renderLines = function () {
-  _renderLines();
-  $$("#lineList .line").forEach((el) => {
-    const l = script.lines.find((x) => x.id === el.dataset.id); if (!l) return;
-    const acts = $(".acts", el); const b = document.createElement("button"); b.title = T("আবার বানান", "Remake"); b.innerHTML = '<svg><use href="#i-regen"/></svg>';
-    const mark = () => { try { b.classList.toggle("ok", charById(l.c) && lineCache.has(lineKey(l))); } catch {} };
-    mark();
-    b.onclick = async () => {
-      try { lineCache.delete(lineKey(l)); } catch {}
-      b.innerHTML = "…"; el.classList.remove("err");
-      try { const x = await lineAudio(l); new Audio(URL.createObjectURL(encodeWAV(x))).play(); } catch (e) { if (e.message !== "NO_KEY") { el.classList.add("err"); toast("⚠ " + e.message); } }
-      b.innerHTML = '<svg><use href="#i-regen"/></svg>'; mark();
-    };
-    acts.insertBefore(b, acts.children[1]);
-  });
-};
+/* Per-line regenerate lives in app.js (renderLines ↻ button) — one implementation only. */
 
 /* ---------------- routing & init ---------------- */
 Object.assign(TITLES, {
@@ -274,11 +271,14 @@ showTab = function (name) {
 const _pickVoice = pickVoice;
 pickVoice = function (id) { _pickVoice(id); if (curTab === "book") renderBookInfo(); };
 
+const _applyLang = applyLang;
+applyLang = function () { _applyLang(); if (curTab === "home") renderHome(); if (curTab === "compare") renderCompare(); if (curTab === "book") renderBookInfo(); renderNumHint(); };
+
 function initV3() {
   if (LS.get("theme", "light") === "light") document.documentElement.classList.add("light"); else document.documentElement.classList.remove("light");
   $("#themeBtn").onclick = $("#themeBtn2").onclick = () => { document.documentElement.classList.toggle("light"); LS.set("theme", document.documentElement.classList.contains("light") ? "light" : "dark"); };
-  $$("[data-tab]").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
-  $$("[data-goto]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); showTab(b.dataset.goto); }));
+  $$("[data-tab]").forEach((b) => (b.onclick = () => showTab(b.dataset.tab, true)));
+  $$("[data-goto]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); showTab(b.dataset.goto, true); }));
   $("#optNums").checked = LS.get("optNums", true); $("#optNums").onchange = (e) => { LS.set("optNums", e.target.checked); renderNumHint(); };
   // home
   $("#hDemoPlay").onclick = playHomeDemo; $("#hDemoBtn").onclick = playHomeDemo;
@@ -286,12 +286,13 @@ function initV3() {
   // compare
   $("#cmpBtn").onclick = runCompare;
   // book
-  $("#bookTxt").value = LS.get("bookTxt", "") || BOOK_EX.book; $("#bookTxt").oninput = () => { LS.set("bookTxt", $("#bookTxt").value); renderBookInfo(); };
+  const savedBook = LS.get("bookTxt", ""); $("#bookTxt").value = (typeof savedBook === "string" && savedBook) || BOOK_EX.book; $("#bookTxt").oninput = () => { LS.set("bookTxt", $("#bookTxt").value); renderBookInfo(); };
   $$("#bookSeg button").forEach((b) => (b.onclick = () => { bookMode = b.dataset.m; $$("#bookSeg button").forEach((x) => x.classList.toggle("on", x === b)); renderBookInfo(); }));
   $("#bookExample").onclick = () => { $("#bookTxt").value = BOOK_EX[bookMode]; LS.set("bookTxt", $("#bookTxt").value); renderBookInfo(); };
   $("#bookBtn").onclick = runBook; $("#bookStop").onclick = () => bookAbort?.abort(); $("#bookAll").onclick = bookAllMp3;
   // reel
   $("#reelGo").onclick = recordReel;
+  $("#reelDlg").addEventListener("close", () => { reelCancel = true; });
   applyLang(); renderNumHint();
   const h = INITIAL_HASH;
   showTab(h || (LS.get("visited", false) ? "studio" : "home")); LS.set("visited", true);

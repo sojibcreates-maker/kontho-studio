@@ -512,7 +512,7 @@ async function generateStudio() {
   try {
     for (let i = 0; i < chunks.length; i++) {
       prog("#progress", i / chunks.length, T(`ভাগ ${bnNum(i + 1)}/${bnNum(chunks.length)} বানানো হচ্ছে…`, `Making part ${i + 1}/${chunks.length}…`));
-      const ck = hashStr([voice, style, model, sliderVals(), dictHash(), $("#optTrim").checked, chunks[i]].join("|"));
+      const ck = hashStr([voice, style, model, sliderVals(), dictHash(), $("#optNums")?.checked ? 1 : 0, $("#optTrim").checked, chunks[i]].join("|"));
       let a = studioCache.get(ck);
       if (!a) {
         a = await synth({ text: chunks[i], voice, style, model, signal: abortCtl.signal });
@@ -766,7 +766,7 @@ function stats() {
   const chars = script.lines.reduce((n, l) => n + l.text.length, 0);
   $("#scriptStats").textContent = `${bnNum(script.chars.length)} ${T("চরিত্র", "characters")} · ${bnNum(script.lines.length)} ${T("লাইন", "lines")} · ${bnNum(chars)} ${T("অক্ষর", "chars")} · ${T("প্রায়", "about")} ${fmtDur(Math.round(chars / 14))}`;
 }
-function lineKey(l) { const c = charById(l.c); return hashStr([c.voice, c.mood, c.note, l.style, l.text, $("#model2").value, sliderVals(), dictHash()].join("|")); }
+function lineKey(l) { const c = charById(l.c); return hashStr([c.voice, c.mood, c.note, l.style, l.text, $("#model2").value, sliderVals(), dictHash(), $("#optNums")?.checked ? 1 : 0].join("|")); }
 async function lineAudio(l, signal, force = false) {
   const key = lineKey(l); if (force) lineCache.delete(key); if (lineCache.has(key)) return lineCache.get(key);
   const c = charById(l.c); const style = buildStyle(c.mood, [c.note, l.style].filter(Boolean).join(", "));
