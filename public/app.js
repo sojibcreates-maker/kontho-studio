@@ -276,7 +276,7 @@ async function api(path, opts = {}, tries = 3) {
     if (r.ok) return body;
     if (body.error === "NO_KEY" || (r.status === 401 && body.error !== "BAD_KEY")) {
       const hasExt = typeof extVoiceList === "function" && extVoiceList().length;
-      if (hasExt) toast(T("বাছাই করা কণ্ঠটা Google Gemini-র, তাই Gemini key লাগবে। Cartesia দিয়ে বানাতে “অন্যান্য কণ্ঠ” থেকে Cartesia-র একটা কণ্ঠ বাছাই করুন।", "This voice is a Google Gemini voice. Pick a Cartesia voice under “Other voices” to use Cartesia."), 7000);
+      if (hasExt) toast(T("এই কাজটার জন্য Gemini key লাগবে (যেমন AI বিশ্লেষণ)। ভয়েস বানানো আপনার অন্য প্রোভাইডার দিয়েই চলবে।", "This feature needs a Gemini key. Voice generation works with your other provider."), 7000);
       else { toast(T("আগে আপনার ফ্রি Gemini key বসান", "Add your free Gemini key first")); if (window.openKeyDlg) window.openKeyDlg(); else showTab("settings"); }
       throw new Error("NO_KEY");
     }

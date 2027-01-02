@@ -390,8 +390,29 @@ async function extFetch(path, body, key, signal) {
   }
 }
 const _synth = synth;
+// No Gemini key but another provider is set up → automatically use a matching voice from that provider
+// (same gender, Bangla voices first; each Gemini voice maps to its own stable substitute so characters stay distinct).
+let autoProvNote = false;
+function autoExtVoice(gid) {
+  const s = provState(); const gv = voiceById(gid) || {}; const g = gv.g === "female" ? "female" : gv.g === "male" ? "male" : "";
+  let pool = [];
+  for (const p of ["cartesia", "elevenlabs"]) { const st = s[p]; if (st?.key && Array.isArray(st.voices)) for (const v of st.voices) if (v && v.id) pool.push({ id: `${PROV_INFO[p].tag}:${v.id}`, name: v.name, g: normGender(v.g), bn: /^(bn|bengali)/i.test(v.lang || ""), p }); }
+  if (!pool.length) { const cx = extVoiceList().filter((v) => /^cx:/.test(v.id)); if (cx.length) return cx[0]; return null; }
+  const first = pool[0].p; pool = pool.filter((v) => v.p === first);
+  const bn = pool.filter((v) => v.bn); if (bn.length) pool = bn;
+  const same = pool.filter((v) => v.g === g); if (same.length) pool = same;
+  const order = VOICES.filter((v) => v.g === gv.g).map((v) => v.id); const i = Math.max(0, order.indexOf(gid));
+  return pool[i % pool.length];
+}
 synth = async function (o) {
-  const m = String(o.voice || "").match(/^(ct|el|cx):(.+)$/);
+  let m = String(o.voice || "").match(/^(ct|el|cx):(.+)$/);
+  if (!m && !getKey()) {
+    const sub = autoExtVoice(o.voice);
+    if (sub) {
+      if (!autoProvNote) { autoProvNote = true; toast(T("Gemini key নেই — তাই আপনার অন্য প্রোভাইডারের মানানসই কণ্ঠ দিয়ে বানানো হচ্ছে", "No Gemini key — using a matching voice from your other provider"), 5000); }
+      o = { ...o, voice: sub.id }; m = o.voice.match(/^(ct|el|cx):(.+)$/);
+    }
+  }
   if (!m) return _synth(o);
   const s = provState();
   let body, key;

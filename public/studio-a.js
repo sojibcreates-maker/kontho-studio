@@ -505,9 +505,9 @@
     d.querySelector("#kdIn").value = getKey() || ""; d.querySelector("#kdMsg").textContent = ""; paint(); d.showModal();
   }
   function paint() {
-    const has = !!getKey(); const b = document.getElementById("apiKeyBtn");
+    const gem = !!getKey(); const has = gem || (typeof extVoiceList === "function" && extVoiceList().length > 0); const b = document.getElementById("apiKeyBtn");
     if (b) { b.classList.toggle("ok", has); b.querySelector("span").textContent = has ? "API key ✓" : T("API key বসান", "Add API key"); }
-    const st = document.getElementById("kdSt"); if (st) { st.textContent = has ? T("যুক্ত", "Connected") : T("নেই", "Missing"); st.className = "kd-st" + (has ? " ok" : ""); }
+    const st = document.getElementById("kdSt"); if (st) { st.textContent = gem ? T("যুক্ত", "Connected") : T("নেই", "Missing"); st.className = "kd-st" + (gem ? " ok" : ""); }
     document.body.classList.toggle("no-key", !has);
   }
   window.openKeyDlg = keyDlg;
