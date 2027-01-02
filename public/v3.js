@@ -442,6 +442,8 @@ function renderProviders() {
         if (!saveProv(ns)) throw new Error(T("ব্রাউজারে সেভ করা গেল না", "Could not save in browser"));
         stat.textContent = T(`✓ সেভ হয়েছে — ${bnNum(vs.length)}টি কণ্ঠ এসেছে। কণ্ঠ হাব → অন্য প্রোভাইডার দেখুন।`, `✓ Saved — ${vs.length} voices. See Voice hub → Other providers.`);
         renderVoices(); renderInspector();
+        const first = vs[0]; if (first && (!/^(ct|el|cx):/.test(selVoice))) { pickVoice(`${PROV_INFO[provTab].tag}:${first.id}`); toast(T(`✓ এখন থেকে ${PROV_INFO[provTab].name}-র “${first.name}” কণ্ঠে বানাবে। স্টুডিওর “অন্যান্য কণ্ঠ” থেকে বদলাতে পারবেন।`, `✓ Now using ${PROV_INFO[provTab].name} voice “${first.name}”. Change it under “Other voices” in the studio.`), 7000); }
+        if (window.KA && window.KA.refresh) window.KA.refresh();
       } catch (err) { stat.textContent = "⚠ " + err.message; }
       finally { btn.disabled = false; }
     };

@@ -460,7 +460,7 @@
   PACE[2][2] = "at a natural, relaxed, unhurried pace like a real person talking, never rushed, with short natural pauses between sentences";
   PACE[3][2] = "a little faster than normal but still clear and natural";
   document.addEventListener("DOMContentLoaded", () => { if (!LS.get("rateFix1", false)) { LS.set("rateFix1", true); LS.set("s:rate", "1"); const r = $("#rate"); if (r) { r.value = 1; r.dispatchEvent(new Event("input")); } } });
-  window.KA = { show() { build(); setMode(mode); } };
+  window.KA = { show() { build(); setMode(mode); }, refresh() { try { if (document.getElementById("astudio")) { voices(); sync(); } } catch (e) {} } };
   const _showTab = showTab;
   showTab = function (name, push) { _showTab(name, push); if (curTab === "studio") KA.show(); };
   document.addEventListener("DOMContentLoaded", () => { if (curTab === "studio") KA.show(); });

@@ -275,7 +275,10 @@ async function api(path, opts = {}, tries = 3) {
     const body = await r.json().catch(() => ({}));
     if (r.ok) return body;
     if (body.error === "NO_KEY" || (r.status === 401 && body.error !== "BAD_KEY")) {
-      toast(T("আগে সেটিংসে আপনার ফ্রি Gemini key বসান", "Add your free Gemini key in Settings first")); showTab("settings"); throw new Error("NO_KEY");
+      const hasExt = typeof extVoiceList === "function" && extVoiceList().length;
+      if (hasExt) toast(T("বাছাই করা কণ্ঠটা Google Gemini-র, তাই Gemini key লাগবে। Cartesia দিয়ে বানাতে “অন্যান্য কণ্ঠ” থেকে Cartesia-র একটা কণ্ঠ বাছাই করুন।", "This voice is a Google Gemini voice. Pick a Cartesia voice under “Other voices” to use Cartesia."), 7000);
+      else { toast(T("আগে আপনার ফ্রি Gemini key বসান", "Add your free Gemini key first")); if (window.openKeyDlg) window.openKeyDlg(); else showTab("settings"); }
+      throw new Error("NO_KEY");
     }
     if (body.error === "BAD_KEY" || r.status === 401 || r.status === 403) {
       toast(T("Gemini key টা গ্রহণ করেনি — সেটিংসে key টা যাচাই করুন", "Gemini rejected this key — check it in Settings"), 6000); showTab("settings"); throw new Error("BAD_KEY");
